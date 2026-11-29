@@ -1,0 +1,2 @@
+# Apache here has no MIME type for WebP; without this the image is served untyped.
+AddType image/webp .webp
