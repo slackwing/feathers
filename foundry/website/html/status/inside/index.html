@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside /status</title>
+<meta name="description" content="How a day gets from a text file to andrewcheong.com/status: the notation, the calculator, the sync, the server, the charts.">
+<style>
+:root {
+    --paper: #f6f4ee;
+    --ink: #1c1c1a;
+    --ink-2: #6b675d;
+    --line: #d9d4c7;
+    --panel: #0a0a0a;
+    --serif: Charter, "Bitstream Charter", "Iowan Old Style", "Source Serif 4", "Source Serif Pro", Georgia, serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+    :root { --paper: #131312; --ink: #e3dfd5; --ink-2: #938e82; --line: #2b2a27; }
+}
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 17px/1.55 var(--serif); -webkit-font-smoothing: antialiased; }
+main { max-width: 44rem; margin: 0 auto; padding: 4rem 1rem 6rem; }
+h1 { font-weight: 400; font-size: 2rem; letter-spacing: -0.01em; margin: 0 0 0.2rem; }
+.sub { color: var(--ink-2); margin: 0 0 3rem; }
+h2 { font: 400 0.8rem/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); margin: 3.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+p { margin: 0 0 1rem; }
+code, kbd, pre, dt { font-variant-ligatures: none; }
+code, kbd { font-family: var(--mono); font-size: 0.8em; }
+kbd { border: 1px solid var(--line); border-radius: 3px; padding: 0 0.3em; }
+pre { font: 0.78rem/1.55 var(--mono); overflow-x: auto; padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: 4px; margin: 0 0 1rem; }
+pre code { font-size: inherit; }
+.term { background: var(--panel); color: #abb2bf; border: 0; }
+.term .t { color: #e06c75; }
+.term .c { color: #98c379; }
+.term .p { color: #56b6c2; }
+.term .g { color: #5c6370; }
+.term .k { color: #c678dd; font-weight: 600; }
+.term .y { color: #e5c07b; }
+figure { margin: 1.5rem 0 2rem; }
+figcaption { font-size: 0.85rem; color: var(--ink-2); margin-top: 0.6rem; line-height: 1.5; }
+.wide { width: min(60rem, 100vw - 2rem); margin-left: 50%; transform: translateX(-50%); }
+img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.shot img { box-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.45rem 1.4rem; margin: 0 0 1rem; }
+dt { font: 0.78rem/1.5 var(--mono); white-space: nowrap; padding-top: 0.22rem; }
+dd { margin: 0; }
+@media (max-width: 600px) { dl { grid-template-columns: 1fr; gap: 0.1rem; } dt { padding-top: 0.7rem; } dd { margin-bottom: 0.2rem; } }
+ul { padding-left: 1.1rem; margin: 0 0 1rem; }
+li { margin: 0.35rem 0; }
+li::marker { color: var(--ink-2); }
+table { border-collapse: collapse; font-size: 0.95rem; margin: 0 0 1rem; }
+td { padding: 0.22rem 1.4rem 0.22rem 0; vertical-align: top; }
+td:first-child { color: var(--ink-2); white-space: nowrap; }
+a { color: inherit; text-decoration-color: var(--ink-2); text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+.scroll { overflow-x: auto; }
+.diagram { width: 100%; height: auto; display: block; }
+.diagram text { font: 12px var(--mono); fill: currentColor; }
+.diagram .s { font-size: 10.5px; fill: var(--ink-2); }
+.diagram .z { font-size: 10.5px; fill: var(--ink-2); letter-spacing: 0.08em; }
+.diagram .box { fill: none; stroke: currentColor; stroke-width: 1; }
+.diagram .zone { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+.diagram .arrow { stroke: currentColor; stroke-width: 1; fill: none; marker-end: url(#a); }
+.diagram .both { marker-start: url(#b); }
+.diagram .fill { fill: var(--ink); fill-opacity: 0.12; stroke: none; }
+.diagram .tick { stroke: currentColor; stroke-width: 1; }
+.diagram .faint { stroke: var(--line); }
+footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Inside /status</h1>
+<p class="sub">How a day gets from a text file to <a href="/status/">andrewcheong.com/status</a>.</p>
+
+<h2>The loop</h2>
+<p>I type <code>sxiva</code>. It opens today's file in Neovim, in a floating terminal bound to a key. One file per day, plain text, in a git repo. The filename carries the date and the weekday: <code>20260204W.sxiva</code>, letters <code>U&nbsp;M&nbsp;T&nbsp;W&nbsp;R&nbsp;F&nbsp;S</code>.</p>
+<p>Before the editor opens, every file modified since the server's last sync is uploaded. Yesterday's final edits land when today starts. Missed days are created on the way, empty, so the notes section chains forward.</p>
+<p>Through the day I type one line per 12-minute block. <kbd>;s</kbd> recalculates: points, indentation, separators, the per-category summary, the attributes template. At night I fill in the attributes. The dashboard polls every five minutes and never charts today.</p>
+
+<h2>The notation</h2>
+<pre class="term"><code>    <span class="k">{focus: [abi]}</span>
+    <span class="t">09:36</span> <span class="g">-</span> <span class="c">[abi]</span> research <span class="g">~</span><span class="c">[3]</span> <span class="g">-</span> <span class="c">[...]</span> f <span class="c">[6]</span> <span class="g">---</span> <span class="t">09:42</span> <span class="p">(+2,+1f,+5a=26)</span>
+    <span class="g">,,,</span>
+    <span class="c">[...]</span> (abi) <span class="c">[24]</span>
+    <span class="t">10:12</span> <span class="g">-</span> <span class="c">[abi]</span> research <span class="g">~---</span> <span class="t">10:18</span> <span class="p">(+1f,+6a=33)</span>
+<span class="k">;;;</span>
+<span class="t">10:48</span> <span class="g">-</span> <span class="c">[...]</span> skip <span class="c">[3]</span> <span class="g">-</span> <span class="c">[fw]</span> lecture 2 <span class="g">~</span><span class="c">[6]</span> <span class="g">---</span> <span class="t">10:55</span> <span class="p">(-3=40)</span>
+<span class="t">11:12</span> <span class="g">-</span> <span class="c">[fw]</span> lecture <span class="g">~</span><span class="c">[6]</span> <span class="g">-</span> <span class="c">[...]</span> f <span class="c">[3]</span> <span class="g">+</span>
+<span class="t">11:24</span> <span class="g">+</span> <span class="c">[gtr]</span> go <span class="c">[6]</span> <span class="g">-</span> <span class="c">[fw]</span> critique 1 <span class="g">~</span><span class="c">[3]</span> <span class="g">---</span> <span class="t">11:27</span> <span class="p">(=42)</span>
+<span class="g">⋮</span>
+<span class="t">x17:12</span> <span class="g">-</span> <span class="c">[sp/a]</span> deployment <span class="g">~</span><span class="c">[3]</span> <span class="g">---</span> <span class="t">17:27</span> <span class="p">(=42)</span></code></pre>
+<dl>
+<dt>block</dt><dd>12 minutes, starting on <code>:00 :12 :24 :36 :48</code>. Nine of work, three of grace.</dd>
+<dt>blick</dt><dd>3 minutes. <code>[3]</code>, <code>[6]</code>, <code>[10]</code> is nine, <code>[13]</code> is twelve. A bare <code>~</code> means <code>[10]</code>: the whole block, one subject.</dd>
+<dt>[cat] subject</dt><dd>Categories are free-form two-to-four-letter codes. <code>[sp/a]</code> is a sub-category of <code>[sp]</code>. <code>[...]</code> is rest.</dd>
+<dt>{focus: …}</dt><dd>The categories that earn bonus points, until the next declaration.</dd>
+<dt>(+2,+1f,+5a=26)</dt><dd>Base: minutes early (or late) against the expected end. <code>+1f</code> per focus category present. <code>+5a</code>: fifth focus block in a row; the streak wraps at ten. <code>=26</code>: running total for the day.</dd>
+<dt>indent, ,,,</dt><dd>A streak of two or more is indented four spaces. A <code>,,,</code> falls after every fifth block. Both are written by the calculator, never by hand, so a good stretch is visible without reading.</dd>
+<dt>+</dt><dd>Continuation. The chain is scored once, at its end, with focus taken over the union of its categories.</dd>
+<dt>x17:12</dt><dd>Catch-up block. Required when the previous block ended six or more minutes after this one's start; two blicks if 6 to 11 late, one if 12 or more. Base points only. Ends the streak.</dd>
+<dt>;;;</dt><dd>Break. Resets the streak, keeps the timing offset.</dd>
+<dt>[...] (abi) [24]</dt><dd>Rest. Keeps the streak. The number is for the reader; the calculator ignores it and carries the offset across.</dd>
+<dt>===</dt><dd>End of the timesheet. Nothing below is parsed. Notes there are copied into the next day's file.</dd>
+<dt>{summary}</dt><dd>Minutes per category, four per blick, so a block counts whole, overhead included.</dd>
+<dt>{attributes}</dt><dd><code>sleep dist soc out exe dep alc xmx drc wea meet abi save</code>. Each has a validated range; <code>✓</code> means filled, <code>dep</code> averages its samples.</dd>
+</dl>
+
+<figure>
+<div class="scroll"><svg class="diagram" style="min-width: 600px" viewBox="0 0 760 132" role="img" aria-label="A block's base points are the minutes between its expected end, the previous block's actual end plus twelve minutes, and its actual end.">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M10,0 L0,5 L10,10 z" fill="currentColor"/></marker>
+</defs>
+<!-- axis: 09:24 at x=40, 09:48 at x=720, 28.333 px per minute -->
+<line class="tick faint" x1="40" y1="78" x2="720" y2="78"/>
+<line class="tick" x1="40" y1="72" x2="40" y2="84"/>
+<line class="tick" x1="380" y1="72" x2="380" y2="84"/>
+<line class="tick" x1="720" y1="72" x2="720" y2="84"/>
+<text x="40" y="100" text-anchor="middle">09:24</text>
+<text x="380" y="100" text-anchor="middle">09:36</text>
+<text x="720" y="100" text-anchor="middle">09:48</text>
+<!-- previous block slot 09:24-09:36, actual end 09:32 -->
+<rect class="box" x="40" y="40" width="340" height="24"/>
+<rect class="fill" x="40" y="40" width="226.7" height="24"/>
+<text class="s" x="46" y="31">previous block, ended 09:32</text>
+<line class="tick" x1="266.7" y1="36" x2="266.7" y2="70"/>
+<!-- this block: three blicks + grace from 09:36 -->
+<rect class="box" x="380" y="40" width="340" height="24"/>
+<rect class="fill" x="380" y="40" width="85" height="24"/>
+<rect class="fill" x="465" y="40" width="85" height="24"/>
+<line class="tick faint" x1="465" y1="40" x2="465" y2="64"/>
+<line class="tick faint" x1="550" y1="40" x2="550" y2="64"/>
+<line class="tick faint" x1="635" y1="40" x2="635" y2="64"/>
+<text class="s" x="422.5" y="56" text-anchor="middle">[3]</text>
+<text class="s" x="507.5" y="56" text-anchor="middle">[6]</text>
+<text class="s" x="677.5" y="56" text-anchor="middle">grace</text>
+<!-- actual end 09:42, expected end 09:44 -->
+<line class="tick" x1="550" y1="36" x2="550" y2="70"/>
+<line class="tick" x1="606.7" y1="36" x2="606.7" y2="70"/>
+<text class="s" x="550" y="100" text-anchor="middle">actual 09:42</text>
+<text class="s" x="606.7" y="18" text-anchor="middle">expected 09:44</text>
+<text class="s" x="606.7" y="31" text-anchor="middle">= 09:32 + 12</text>
+<line class="arrow both" x1="552" y1="122" x2="605" y2="122"/>
+<text x="613" y="126">+2</text>
+</svg></div>
+<figcaption>Base points. The clock a block is scored against is the previous block's actual end plus twelve, not the slot boundary, so lateness is charged once and never compounds. Breaks keep the offset: two minutes ahead before lunch is two minutes ahead after.</figcaption>
+</figure>
+
+<h2>A day</h2>
+<figure class="shot wide">
+<a href="20260204W.webp"><img src="20260204W.webp" width="1240" height="1992" alt="A full day's sxiva file in Neovim: dated header, focus declarations, time blocks with points, breaks, a freeform section, the summary, and the attributes." loading="lazy"></a>
+<figcaption>Wednesday, February 4th, 2026, as it looks in the scratchpad: Alacritty at 85% over the wallpaper, Neovim, tree-sitter highlighting, the 100-column guide. The header lines between the date and the first focus line, and everything below <code>===</code>, are left out. 33 blocks, ten categories, three breaks, four continuations, one rest, one catch-up.</figcaption>
+</figure>
+
+<h2>Architecture</h2>
+<figure class="wide">
+<div class="scroll"><svg class="diagram" style="min-width: 860px" viewBox="0 0 940 338" role="img" aria-label="Pipeline: on the laptop, nvim and the Python calculator share one tree-sitter parser over the day's file; sync.py posts parsed JSON to Apache, which proxies to the Go hobby-server, which upserts one row per date in Cloud SQL Postgres. The browser fetches the static page and the rolling-series API through the same Apache.">
+<!-- zones -->
+<rect class="zone" x="12" y="20" width="360" height="226" rx="6"/>
+<text class="z" x="24" y="14">LAPTOP</text>
+<rect class="zone" x="404" y="138" width="360" height="188" rx="6"/>
+<text class="z" x="416" y="132">GCP VM</text>
+<rect class="zone" x="788" y="138" width="148" height="188" rx="6"/>
+<text class="z" x="800" y="132">CLOUD SQL</text>
+<!-- laptop boxes -->
+<rect class="box" x="20" y="44" width="124" height="40" rx="2"/>
+<text x="82" y="60" text-anchor="middle">20260204W.sxiva</text>
+<text class="s" x="82" y="76" text-anchor="middle">~/src/minutes, git</text>
+<rect class="box" x="158" y="44" width="84" height="40" rx="2"/>
+<text x="200" y="60" text-anchor="middle">nvim</text>
+<text class="s" x="200" y="76" text-anchor="middle">alacritty pad</text>
+<rect class="box" x="266" y="44" width="96" height="40" rx="2"/>
+<text x="314" y="60" text-anchor="middle">calculator.py</text>
+<text class="s" x="314" y="76" text-anchor="middle">points, rewrite</text>
+<rect class="box" x="158" y="118" width="204" height="40" rx="2"/>
+<text x="260" y="134" text-anchor="middle">parser.so</text>
+<text class="s" x="260" y="150" text-anchor="middle">tree-sitter, shared build</text>
+<rect class="box" x="20" y="190" width="124" height="40" rx="2"/>
+<text x="82" y="206" text-anchor="middle">sync.py</text>
+<text class="s" x="82" y="222" text-anchor="middle">on every launch</text>
+<!-- laptop arrows -->
+<line class="arrow both" x1="146" y1="64" x2="156" y2="64"/>
+<line class="arrow" x1="242" y1="64" x2="264" y2="64"/>
+<text class="s" x="253" y="56" text-anchor="middle">;s</text>
+<line class="arrow" x1="200" y1="84" x2="200" y2="116"/>
+<text class="s" x="194" y="104" text-anchor="end">highlight</text>
+<line class="arrow" x1="314" y1="84" x2="314" y2="116"/>
+<text class="s" x="320" y="104">ctypes</text>
+<line class="arrow" x1="82" y1="84" x2="82" y2="188"/>
+<text class="s" x="89" y="177">modified since last sync</text>
+<!-- browser -->
+<rect class="box" x="20" y="272" width="124" height="40" rx="2"/>
+<text x="82" y="288" text-anchor="middle">browser</text>
+<text class="s" x="82" y="304" text-anchor="middle">lightweight charts</text>
+<!-- vm boxes -->
+<rect class="box" x="420" y="162" width="130" height="150" rx="2"/>
+<text x="485" y="180" text-anchor="middle">apache :443</text>
+<text class="s" x="485" y="223" text-anchor="middle">/status/api</text>
+<text class="s" x="485" y="236" text-anchor="middle">→ 127.0.0.1:5002</text>
+<text class="s" x="485" y="290" text-anchor="middle">/status</text>
+<text class="s" x="485" y="303" text-anchor="middle">→ /var/www/html</text>
+<rect class="box" x="600" y="162" width="136" height="100" rx="2"/>
+<text x="668" y="180" text-anchor="middle">hobby-server :5002</text>
+<text class="s" x="668" y="196" text-anchor="middle">go, chi, pgx</text>
+<text class="s" x="668" y="226" text-anchor="middle">upsert by date</text>
+<text class="s" x="668" y="240" text-anchor="middle">rolling windows</text>
+<text class="s" x="668" y="253" text-anchor="middle">computed in memory</text>
+<!-- db -->
+<rect class="box" x="800" y="162" width="124" height="100" rx="2"/>
+<text x="862" y="180" text-anchor="middle">postgres 18</text>
+<text class="s" x="862" y="204" text-anchor="middle">sxiva_daily_summary</text>
+<text class="s" x="862" y="226" text-anchor="middle">date pk</text>
+<text class="s" x="862" y="239" text-anchor="middle">jsonb minutes</text>
+<text class="s" x="862" y="252" text-anchor="middle">18 attribute cols</text>
+<!-- cross arrows -->
+<line class="arrow" x1="144" y1="210" x2="418" y2="210"/>
+<text class="s" x="276" y="202" text-anchor="middle">POST /sync/daily, bearer token</text>
+<text class="s" x="276" y="224" text-anchor="middle">parsed json, never the file</text>
+<line class="arrow" x1="144" y1="292" x2="418" y2="292"/>
+<text class="s" x="276" y="284" text-anchor="middle">GET /status, /status/api/* every 5 min</text>
+<line class="arrow" x1="550" y1="212" x2="598" y2="212"/>
+<line class="arrow" x1="736" y1="196" x2="798" y2="196"/>
+<text class="s" x="768" y="188" text-anchor="middle">1 row</text>
+<line class="arrow" x1="798" y1="240" x2="738" y2="240"/>
+<text class="s" x="768" y="256" text-anchor="middle">all rows</text>
+</svg></div>
+<figcaption>Write path along the top and middle, read path along the bottom. The database holds summaries only; the files are the source of truth and can rebuild it.</figcaption>
+</figure>
+
+<dl>
+<dt>grammar</dt><dd>Tree-sitter, 45 rules, no external scanner. Newlines are tokens. <code>===</code> is a token whose regex swallows the rest of the file. The same compiled parser serves Neovim's highlighting and, through ctypes, the Python calculator.</dd>
+<dt>calculator</dt><dd>Python. <code>--fix</code> strips every annotation, recomputes from scratch and rewrites the file in place, only if the bytes changed, because sync is driven by mtime. Validation is strict: wrong blick sums, a missing <code>x</code>, a block that ends before the previous one. Sixty-five golden examples, regenerated and reviewed as a git diff.</dd>
+<dt>sync</dt><dd>The client parses; the server stores. The payload is the date, minutes per category read back from <code>{summary}</code>, and the attributes. Points never leave the laptop. One bearer token, read from <code>~/.sxiva/token</code>, outside every repo. The cursor is the server's clock at the last upsert against local mtimes.</dd>
+<dt>server</dt><dd>Go, one binary shared by five sites. <code>INSERT … ON CONFLICT (date) DO UPDATE</code>, so re-uploading is harmless. Every read loads all rows, about one per day since the start, and computes the series in memory: 7-day sums, an exponential-decay “feels like” with λ&nbsp;=&nbsp;0.5, 7- and 15-day averages. No secondary indexes on purpose.</dd>
+<dt>before</dt><dd>Flask and TimescaleDB, until 2026-10-26. Correlated subqueries made each request take about five seconds. The Go port was accepted on an empty golden diff, which needed a helper that reproduces Postgres' float8-to-numeric rounding exactly.</dd>
+<dt>page</dt><dd>One HTML file, no build step. Lightweight Charts 5 with four hand-written canvas primitives: value zones, date zones with the lag shaded after them, a closed plot border, and monotone cubic curves (Fritsch–Carlson) because the library's curved line looped back in time on dense data. One crosshair across seven charts, held together by a transparent series that has a point on every calendar day.</dd>
+</dl>
+
+<h2>Decisions</h2>
+<ul>
+<li>Text, not an app. Logging a block is typing one line in the editor I already live in.</li>
+<li>Nine minutes of work inside twelve. The points are what happens to the other three.</li>
+<li>Rest keeps the streak, a break ends it. Neither moves the clock you are measured against.</li>
+<li>A streak is visible as indentation. A day reads from across the room.</li>
+<li>Midnight: an end time more than six hours earlier than the previous one is tomorrow. Less is a typo, reported as time travel.</li>
+<li>Rounded, deliberately: four minutes a blick, one row a day, series recomputed on every request. The data is small; the code stays simple.</li>
+<li>Today is never charted. It is in flux until the first <code>sxiva</code> of tomorrow.</li>
+<li>Fixed axes. Zooming never rescales, and the colored bands say what a week should look like.</li>
+<li>Notes live under <code>===</code> in the same file and roll forward every day. Nothing parses them.</li>
+</ul>
+
+<h2>Deploy</h2>
+<p>The page is a directory mirrored to the server. The API is a container rebuilt from the repo's main branch.</p>
+<pre><code>ws_prod   # rsync -avOc --delete html/ → /var/www/html/, master only, one excludes file</code></pre>
+<pre><code>bash &lt;(curl -sSL https://raw.githubusercontent.com/slackwing/hobby-server/main/install.sh)
+# reset to origin/main · docker build · liquibase update per project · restart the container</code></pre>
+
+<h2>Numbers</h2>
+<table>
+<tr><td>first file</td><td>2025-11-29, a Saturday. This page: 365 days later.</td></tr>
+<tr><td>files</td><td>364 days, one git repo</td></tr>
+<tr><td>sxiva</td><td>4,714 lines of Python, 403 of grammar, 78 commits</td></tr>
+<tr><td>server</td><td>983 lines of Go for the series, 1,204 of tests in the package, 102 commits</td></tr>
+<tr><td>page</td><td>3,414 lines, 51 commits</td></tr>
+</table>
+
+<footer>
+<p>Source: <a href="https://github.com/slackwing/feathers/tree/master/11.sxiv">feathers/11.sxiv</a> (grammar, calculator, sync), <a href="https://github.com/slackwing/feathers/tree/master/foundry/website/html/status">feathers/…/status</a> (page), <a href="https://github.com/slackwing/hobby-server/tree/main/internal/sxiva">hobby-server/internal/sxiva</a> (API). Written 2026-11-29.</p>
+</footer>
+
+</main>
+</body>
+</html>
