@@ -66,6 +66,8 @@ a { color: inherit; text-decoration-color: var(--ink-2); text-decoration-thickne
 .diagram .tick { stroke: currentColor; stroke-width: 1; }
 .diagram .faint { stroke: var(--line); }
 footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.85rem; color: var(--ink-2); }
+/* after every `font:` shorthand, which resets this */
+code, kbd, pre, dt, h2 { font-variant-ligatures: none; }
 </style>
 </head>
 <body>
@@ -80,31 +82,39 @@ footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--line);
 <p>Through the day I type one line per 12-minute block. <kbd>;s</kbd> recalculates: points, indentation, separators, the per-category summary, the attributes template. At night I fill in the attributes. The dashboard polls every five minutes and never charts today.</p>
 
 <h2>The notation</h2>
-<pre class="term"><code>    <span class="k">{focus: [abi]}</span>
-    <span class="t">09:36</span> <span class="g">-</span> <span class="c">[abi]</span> research <span class="g">~</span><span class="c">[3]</span> <span class="g">-</span> <span class="c">[...]</span> f <span class="c">[6]</span> <span class="g">---</span> <span class="t">09:42</span> <span class="p">(+2,+1f,+5a=26)</span>
-    <span class="g">,,,</span>
-    <span class="c">[...]</span> (abi) <span class="c">[24]</span>
-    <span class="t">10:12</span> <span class="g">-</span> <span class="c">[abi]</span> research <span class="g">~---</span> <span class="t">10:18</span> <span class="p">(+1f,+6a=33)</span>
-<span class="k">;;;</span>
+<pre class="term"><code><span class="k">;;;</span>
 <span class="t">10:48</span> <span class="g">-</span> <span class="c">[...]</span> skip <span class="c">[3]</span> <span class="g">-</span> <span class="c">[fw]</span> lecture 2 <span class="g">~</span><span class="c">[6]</span> <span class="g">---</span> <span class="t">10:55</span> <span class="p">(-3=40)</span>
+<span class="t">11:00</span> <span class="g">-</span> <span class="c">[fw]</span> lecture <span class="g">~---</span> <span class="t">11:05</span> <span class="p">(+2=42)</span>
 <span class="t">11:12</span> <span class="g">-</span> <span class="c">[fw]</span> lecture <span class="g">~</span><span class="c">[6]</span> <span class="g">-</span> <span class="c">[...]</span> f <span class="c">[3]</span> <span class="g">+</span>
 <span class="t">11:24</span> <span class="g">+</span> <span class="c">[gtr]</span> go <span class="c">[6]</span> <span class="g">-</span> <span class="c">[fw]</span> critique 1 <span class="g">~</span><span class="c">[3]</span> <span class="g">---</span> <span class="t">11:27</span> <span class="p">(=42)</span>
+<span class="g">,,,</span>
+<span class="t">11:36</span> <span class="g">-</span> <span class="c">[fw]</span> critique 1 <span class="g">~---</span> <span class="t">11:38</span> <span class="p">(+1=43)</span>
+<span class="t">11:48</span> <span class="g">-</span> <span class="c">[fw]</span> critique 1 <span class="g">~---</span> <span class="t">11:50</span> <span class="p">(=43)</span>
+<span class="t">12:00</span> <span class="g">-</span> <span class="c">[fw]</span> critique 1 <span class="g">~---</span> <span class="t">12:01</span> <span class="p">(+1=44)</span>
+<span class="t">12:12</span> <span class="g">-</span> <span class="c">[fw]</span> assignment 3 <span class="g">~</span><span class="c">[3]</span> <span class="g">-</span> <span class="c">[...]</span> f <span class="c">[6]</span> <span class="g">---</span> <span class="t">12:13</span> <span class="p">(=44)</span>
+<span class="k">{focus: [wr]}</span>
+<span class="t">12:24</span> <span class="g">-</span> <span class="c">[wr]</span> assignment 3 <span class="g">~---</span> <span class="t">12:26</span> <span class="p">(-1,+1f,+1a=45)</span>
+<span class="g">,,,</span>
+    <span class="t">12:36</span> <span class="g">-</span> <span class="c">[wr]</span> assignment 3 <span class="g">~+</span>
+    <span class="t">12:48</span> <span class="g">+</span> <span class="c">[wr]</span> assignment 3 <span class="g">~---</span> <span class="t">12:52</span> <span class="p">(-4,+1f,+2a=44)</span>
+    <span class="t">13:00</span> <span class="g">-</span> <span class="c">[wr]</span> assignment 3 <span class="g">~---</span> <span class="t">13:08</span> <span class="p">(-4,+1f,+3a=44)</span>
+<span class="k">;;;</span>
 <span class="g">⋮</span>
 <span class="t">x17:12</span> <span class="g">-</span> <span class="c">[sp/a]</span> deployment <span class="g">~</span><span class="c">[3]</span> <span class="g">---</span> <span class="t">17:27</span> <span class="p">(=42)</span></code></pre>
 <dl>
 <dt>block</dt><dd>12 minutes, starting on <code>:00 :12 :24 :36 :48</code>. Nine of work, three of grace.</dd>
 <dt>blick</dt><dd>3 minutes. <code>[3]</code>, <code>[6]</code>, <code>[10]</code> is nine, <code>[13]</code> is twelve. A bare <code>~</code> means <code>[10]</code>: the whole block, one subject.</dd>
 <dt>[cat] subject</dt><dd>Categories are free-form two-to-four-letter codes. <code>[sp/a]</code> is a sub-category of <code>[sp]</code>. <code>[...]</code> is rest.</dd>
-<dt>{focus: …}</dt><dd>The categories that earn bonus points, until the next declaration.</dd>
-<dt>(+2,+1f,+5a=26)</dt><dd>Base: minutes early (or late) against the expected end. <code>+1f</code> per focus category present. <code>+5a</code>: fifth focus block in a row; the streak wraps at ten. <code>=26</code>: running total for the day.</dd>
+<dt>{focus: …}</dt><dd>The categories that earn bonus points, until the next declaration. Above, <code>[fw]</code> is outside the focus, so the lectures and critiques score base only until <code>{focus: [wr]}</code>.</dd>
+<dt>(-4,+1f,+2a=44)</dt><dd>Base: minutes early or late against the expected end, here four late. <code>+1f</code> per focus category present. <code>+2a</code>: second focus block in a row; the streak wraps at ten. <code>=44</code>: running total for the day. A block outside the focus earns base only: <code>(+1=43)</code>.</dd>
 <dt>indent, ,,,</dt><dd>A streak of two or more is indented four spaces. A <code>,,,</code> falls after every fifth block. Both are written by the calculator, never by hand, so a good stretch is visible without reading.</dd>
 <dt>+</dt><dd>Continuation. The chain is scored once, at its end, with focus taken over the union of its categories.</dd>
 <dt>x17:12</dt><dd>Catch-up block. Required when the previous block ended six or more minutes after this one's start; two blicks if 6 to 11 late, one if 12 or more. Base points only. Ends the streak.</dd>
 <dt>;;;</dt><dd>Break. Resets the streak, keeps the timing offset.</dd>
-<dt>[...] (abi) [24]</dt><dd>Rest. Keeps the streak. The number is for the reader; the calculator ignores it and carries the offset across.</dd>
+<dt>[...] (meeting) [12]</dt><dd>Rest. Keeps the streak. The number is for the reader; the calculator ignores it and carries the offset across.</dd>
 <dt>===</dt><dd>End of the timesheet. Nothing below is parsed. Notes there are copied into the next day's file.</dd>
 <dt>{summary}</dt><dd>Minutes per category, four per blick, so a block counts whole, overhead included.</dd>
-<dt>{attributes}</dt><dd><code>sleep dist soc out exe dep alc xmx drc wea meet abi save</code>. Each has a validated range; <code>✓</code> means filled, <code>dep</code> averages its samples.</dd>
+<dt>{attributes}</dt><dd>Thirteen numbers about the day, filled at night. <a href="#attributes">Below.</a></dd>
 </dl>
 
 <figure>
@@ -118,40 +128,68 @@ footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--line);
 <line class="tick" x1="40" y1="72" x2="40" y2="84"/>
 <line class="tick" x1="380" y1="72" x2="380" y2="84"/>
 <line class="tick" x1="720" y1="72" x2="720" y2="84"/>
-<text x="40" y="100" text-anchor="middle">09:24</text>
-<text x="380" y="100" text-anchor="middle">09:36</text>
-<text x="720" y="100" text-anchor="middle">09:48</text>
-<!-- previous block slot 09:24-09:36, actual end 09:32 -->
+<text x="40" y="100" text-anchor="middle">10:48</text>
+<text x="380" y="100" text-anchor="middle">11:00</text>
+<text x="720" y="100" text-anchor="middle">11:12</text>
+<!-- previous block slot 10:48-11:00, actual end 10:55 -->
 <rect class="box" x="40" y="40" width="340" height="24"/>
-<rect class="fill" x="40" y="40" width="226.7" height="24"/>
-<text class="s" x="46" y="31">previous block, ended 09:32</text>
-<line class="tick" x1="266.7" y1="36" x2="266.7" y2="70"/>
-<!-- this block: three blicks + grace from 09:36 -->
+<rect class="fill" x="40" y="40" width="198.3" height="24"/>
+<text class="s" x="46" y="31">previous block, ended 10:55</text>
+<line class="tick" x1="238.3" y1="36" x2="238.3" y2="70"/>
+<!-- this block: one blick (~ = [10], nine minutes) + grace from 11:00 -->
 <rect class="box" x="380" y="40" width="340" height="24"/>
-<rect class="fill" x="380" y="40" width="85" height="24"/>
-<rect class="fill" x="465" y="40" width="85" height="24"/>
-<line class="tick faint" x1="465" y1="40" x2="465" y2="64"/>
-<line class="tick faint" x1="550" y1="40" x2="550" y2="64"/>
+<rect class="fill" x="380" y="40" width="255" height="24"/>
 <line class="tick faint" x1="635" y1="40" x2="635" y2="64"/>
-<text class="s" x="422.5" y="56" text-anchor="middle">[3]</text>
-<text class="s" x="507.5" y="56" text-anchor="middle">[6]</text>
+<text class="s" x="388" y="56">~ = [10], 9 min</text>
 <text class="s" x="677.5" y="56" text-anchor="middle">grace</text>
-<!-- actual end 09:42, expected end 09:44 -->
-<line class="tick" x1="550" y1="36" x2="550" y2="70"/>
-<line class="tick" x1="606.7" y1="36" x2="606.7" y2="70"/>
-<text class="s" x="550" y="100" text-anchor="middle">actual 09:42</text>
-<text class="s" x="606.7" y="18" text-anchor="middle">expected 09:44</text>
-<text class="s" x="606.7" y="31" text-anchor="middle">= 09:32 + 12</text>
-<line class="arrow both" x1="552" y1="122" x2="605" y2="122"/>
-<text x="613" y="126">+2</text>
+<!-- actual end 11:05, expected end 11:07 -->
+<line class="tick" x1="521.7" y1="36" x2="521.7" y2="70"/>
+<line class="tick" x1="578.3" y1="36" x2="578.3" y2="70"/>
+<text class="s" x="521.7" y="100" text-anchor="middle">actual 11:05</text>
+<text class="s" x="578.3" y="18" text-anchor="middle">expected 11:07</text>
+<text class="s" x="578.3" y="31" text-anchor="middle">= 10:55 + 12</text>
+<line class="arrow both" x1="523.7" y1="122" x2="576.3" y2="122"/>
+<text x="585" y="126">+2</text>
 </svg></div>
 <figcaption>Base points. The clock a block is scored against is the previous block's actual end plus twelve, not the slot boundary, so lateness is charged once and never compounds. Breaks keep the offset: two minutes ahead before lunch is two minutes ahead after.</figcaption>
 </figure>
 
+<h2 id="attributes">The attributes</h2>
+<pre class="term"><code><span class="k">{attributes}</span>
+    <span class="c">[sleep]</span> 75 7.5 ~ ✓
+    <span class="c">[dist]</span> 0 ✓
+    <span class="c">[soc]</span> 0 ✓
+    <span class="c">[out]</span> 0 ✓
+    <span class="c">[exe]</span> 0 ✓
+    <span class="c">[dep]</span> 1 = 1.0 ✓
+    <span class="c">[alc]</span> 2 ✓
+    <span class="c">[xmx]</span> 2 ✓
+    <span class="c">[drc]</span>
+    <span class="c">[wea]</span> 1.0 ✓
+    <span class="c">[meet]</span> 0 ✓
+    <span class="c">[abi]</span> 3.0 ✓
+    <span class="c">[save]</span></code></pre>
+<dl>
+<dt>sleep</dt><dd>Score 0 to 100, then hours. An optional <code>~</code> flags the entry.</dd>
+<dt>dist</dt><dd>Distraction, 0 to 3.</dd>
+<dt>soc</dt><dd>Social contact, 0 to 3.</dd>
+<dt>out</dt><dd>Time outside, 0 to 3.</dd>
+<dt>exe</dt><dd>Exercise, 0 to 3.</dd>
+<dt>dep</dt><dd>Mood, sampled through the day, any sign. The calculator appends the mean.</dd>
+<dt>alc</dt><dd>Drinks.</dd>
+<dt>xmx</dt><dd>A count, whole numbers.</dd>
+<dt>drc</dt><dd>Dopamine resistance counter: triggers, resisted, indulged. Halves allowed.</dd>
+<dt>wea</dt><dd>Weather, −2 to 2.</dd>
+<dt>meet</dt><dd>Time in meetings: <code>0</code>, <code>45m</code>, <code>1h20m</code>, <code>2:05</code>.</dd>
+<dt>abi</dt><dd>A daily score, one decimal, negative allowed.</dd>
+<dt>save</dt><dd>Dollars put away, <code>$4500</code> or <code>-$1500</code>.</dd>
+</dl>
+<p>The calculator inserts the empty template, keeps this order, appends the <code>✓</code>, and writes an <code>[ERROR]</code> line above anything out of range. Blank means not filled, and uploads as null. The dashboard charts sleep, mood, alcohol and drc; the rest is stored and waits for a question.</p>
+
 <h2>A day</h2>
 <figure class="shot wide">
-<a href="20260204W.webp"><img src="20260204W.webp" width="1240" height="1992" alt="A full day's sxiva file in Neovim: dated header, focus declarations, time blocks with points, breaks, a freeform section, the summary, and the attributes." loading="lazy"></a>
-<figcaption>Wednesday, February 4th, 2026, as it looks in the scratchpad: Alacritty at 85% over the wallpaper, Neovim, tree-sitter highlighting, the 100-column guide. The header lines between the date and the first focus line, and everything below <code>===</code>, are left out. 33 blocks, ten categories, three breaks, four continuations, one rest, one catch-up.</figcaption>
+<a href="20260315U.webp"><img src="20260315U.webp" width="1240" height="1872" alt="A full day's sxiva file in Neovim: dated header, focus declarations, time blocks with points, breaks, a freeform section, the summary, and the attributes." loading="lazy"></a>
+<figcaption>Sunday, March 15th, 2026, as it looks in the scratchpad: Alacritty at 85% over the wallpaper, Neovim, tree-sitter highlighting, the 100-column guide. The header lines between the date and the first focus line, and everything below <code>===</code>, are left out. 31 blocks, seven categories, four breaks, six chains, six catch-ups, one rest.</figcaption>
 </figure>
 
 <h2>Architecture</h2>
@@ -166,7 +204,7 @@ footer { margin-top: 5rem; padding-top: 1rem; border-top: 1px solid var(--line);
 <text class="z" x="800" y="132">CLOUD SQL</text>
 <!-- laptop boxes -->
 <rect class="box" x="20" y="44" width="124" height="40" rx="2"/>
-<text x="82" y="60" text-anchor="middle">20260204W.sxiva</text>
+<text x="82" y="60" text-anchor="middle">20260315U.sxiva</text>
 <text class="s" x="82" y="76" text-anchor="middle">~/src/minutes, git</text>
 <rect class="box" x="158" y="44" width="84" height="40" rx="2"/>
 <text x="200" y="60" text-anchor="middle">nvim</text>
