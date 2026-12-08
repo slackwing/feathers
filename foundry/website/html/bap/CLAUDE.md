@@ -44,12 +44,29 @@ the shatter later.
   its lower-right corner lies `.pack`, a large readable replica of the
   real sleeve (static SVG 300×550 + `drawPackSprig`; Great Vibes /
   Playfair Display / Cormorant Garamond / Montserrat from Google Fonts,
-  large text real, fine text small but real, seal ring = dashes). `TABLE_OPTS` in index.html picks what stands on the
-  table (`vase`, `sorry`, `choc`); the sorry card has been off since
-  2026-09-22, `choc` has been on since 2026-11-16. `?test=flowers` forces the
-  vase + sorry card, `?test=choc` the chocolate, without touching the
-  flags; those two hooks still load cup state (the cup-owning hooks
-  don't).
+  large text real, fine text small but real, seal ring = dashes).
+  To the right of the birch table stands a red-felt pool table
+  (`drawPool`, its own `#poolSvg` layer): same plane, same projection,
+  its far short rail on the line of the far edge the cat baps
+  (`FAR_EDGE_Y`), long rails running down-left parallel to the rim.
+  It is placed in table coordinates (u along the far edge, v toward
+  the viewer, h up) through `pq()`; the bed lies `POOL.DROP` below the
+  rail tops and everything below the rail tops is clipped to the
+  opening between the cushions (`mouth`, cut back at 45 degrees at the
+  six pockets). 15 balls racked on the foot spot at the far end, cue
+  ball, a cue over the near rail, chalk. The gap between the tables
+  (`POOL.X`) keeps the cup's fall and wreck in plain view; the pool
+  layer sits above the cup layer (what falls off the birch table lands
+  behind it) and does not shake on a bap. With it on, `fit()` fits a
+  wider scene (`POOL_FIT_W`), so phones show everything smaller.
+  `TABLE_OPTS` in index.html picks what stands in the scene (`vase`,
+  `sorry`, `choc`, `pool`); the sorry card has been off since
+  2026-09-22, `choc` (on 2026-11-16) off again since 2026-12-08,
+  `pool` has never been on. `?test=flowers` forces the vase + sorry
+  card, `?test=choc` the chocolate, `?test=pool` the pool table,
+  without touching the flags; these dressing hooks still load cup
+  state (the cup-owning hooks don't) and combine with commas, also
+  with one cup-owning hook: `?test=pool,choc,broken`.
   Physics: near-real gravity
   (1px ~ 1mm), baps only move a grounded cup, but a bap can resonantly
   catch a cup that's just about to land. Scene space is 1800×1000,
@@ -58,6 +75,6 @@ the shatter later.
   or logout; just cat/table/cup plus the login overlay when logged out.
   A broken cup resets to home on refresh (shatters still counts).
 - Visual test hooks: `?test=down`, `?test=mid`, `?test=broken`,
-  `?test=hearts`, `?test=picks`, `?test=flowers`, `?test=choc`; `?cup=blue|green|pink`
-  picks the cup.
+  `?test=hearts`, `?test=picks`, `?test=flowers`, `?test=choc`,
+  `?test=pool`; `?cup=blue|green|pink` picks the cup.
   Sounds are WebAudio-synthesized; no audio assets.
