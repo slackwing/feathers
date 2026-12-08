@@ -273,11 +273,11 @@ const $ = id => document.getElementById(id);
 /* ================= scene scaling ================= */
 const SW = 1800, SH = 1560;
 const TOP_MARGIN = 28; // constant screen-px breathing room above the cat
-let FIT_W = 1500;      // scene width that must fit (wider with the pool table)
+let FIT_W = 1500, FIT_H = SH; // scene box that must fit (bigger with the pool table)
 function fit() {
-  const s = Math.min(innerWidth / FIT_W, (innerHeight - TOP_MARGIN * 2) / SH);
+  const s = Math.min(innerWidth / FIT_W, (innerHeight - TOP_MARGIN * 2) / FIT_H);
   $("scene").style.transform =
-    `translate(0px, ${Math.max(TOP_MARGIN, (innerHeight - SH * s) / 2)}px) scale(${s})`;
+    `translate(0px, ${Math.max(TOP_MARGIN, (innerHeight - FIT_H * s) / 2)}px) scale(${s})`;
 }
 addEventListener("resize", fit); fit();
 
@@ -703,25 +703,29 @@ cardEl.addEventListener("pointerdown", closeCard);
 
 /* ================= pool table =================
    A red-felt pool table standing to the right of the birch one, in the
-   same plane and the same projection: its far short rail lies on the
-   line of the far edge the cat baps, and its long rails run toward the
-   viewer (down-left), parallel to the birch table's rim. Everything is
-   placed in table coordinates — u along the far edge, v toward the
-   viewer, h up from the rail tops — and projected by pq() (the PLANE
-   matrix, plus height straight up on screen). The bed lies POOL.DROP
-   below the rail tops, so the far and left cushion faces show and the
-   near and right rails hide a strip of cloth. 15 balls racked on the
-   foot spot at the far end, the cue ball on the head spot, a cue lying
-   over the near rail, a cube of chalk.
-   The gap between the tables is wide enough that the cup still falls
-   and breaks in plain view, left of the pool table's near corner. Its
-   svg sits ABOVE the cup layer: whatever falls off the birch table
-   lands behind it.
+   same plane: its far short rail lies on the line of the far edge the
+   cat baps, and its long rails run toward the viewer (down-left),
+   parallel to the birch table's rim. Everything is placed in table
+   coordinates — u along the far edge, v along the rim, h up from the
+   rail tops — and projected by pq(). v is NOT foreshortened (PLANE
+   halves depth for the small things on the birch table; a table drawn
+   that way reads as square): on screen the playing surface is the 2:1
+   it is, so the table runs long, like the birch one. The bed lies
+   POOL.DROP below the rail tops, so the far and left cushion faces
+   show and the near and right rails hide a strip of cloth. 15 balls
+   racked on the foot spot at the far end, the cue ball on the head
+   spot, a cue lying over the near rail, a cube of chalk.
+   POOL.X leaves a gap wide enough that the cup still falls and breaks
+   in plain view, left of the pool table's long edge. Its svg sits
+   ABOVE the cup layer: whatever falls off the birch table lands
+   behind it.
    TABLE_OPTS.pool / ?test=pool. */
 const FAR_EDGE_Y = x => 110 + 0.2 * x;   // the line of the birch table's far edge
+const POOL_U = [0.98, 0.196];            // screen run per unit of u: along that line
+const POOL_V = [-0.705, 0.709];          // per unit of v: the birch rim's run, full length
 const POOL = {
-  X: 1600,               // far-left outer corner, on that line
-  W: 990, L: 1750,       // outer size; the playing surface is 760 x 1520
+  X: 1920,               // far-left outer corner, on the far edge's line
+  W: 1200, L: 2170,      // outer size; the playing surface is 970 x 1940
   RAIL: 72, CUSH: 43,    // wood rail, then the cloth-covered cushion
   JAW: 80, SIDE_JAW: 66, // how far short of a corner / side pocket the cushions stop
   DROP: 38,              // the bed, below the rail tops
@@ -730,10 +734,13 @@ const POOL = {
   LEG: 150, INSET: 70,
   R: 26,                 // ball radius
 };
-const POOL_FIT_W = 2640; // scene width with the pool table in it
 function pq(u, v, h = 0) {
-  return [POOL.X + 0.98 * u - 0.35 * v, FAR_EDGE_Y(POOL.X) + 0.196 * u + 0.355 * v - h];
+  return [POOL.X + POOL_U[0] * u + POOL_V[0] * v,
+          FAR_EDGE_Y(POOL.X) + POOL_U[1] * u + POOL_V[1] * v - h];
 }
+// the scene box to fit while the table is on: out to its far right
+// corner, down to its near end
+const POOL_FIT = { W: Math.ceil(pq(POOL.W, 0)[0]) + 60, H: Math.ceil(pq(POOL.W, POOL.L)[1]) + 110 };
 function drawPool(outer) {
   outer.innerHTML = "";
   const { W, L, RAIL, CUSH, JAW, SIDE_JAW, DROP, CAP, APRON, H, LEG, INSET, R } = POOL;
@@ -752,6 +759,10 @@ function drawPool(outer) {
     const a = i / n * Math.PI * 2;
     return pq(u + r * Math.cos(a), v + r * Math.sin(a), h);
   });
+  // the run across the table that looks like 1px straight down: a wall
+  // shows when its normal leans that way
+  const det = POOL_U[0] * POOL_V[1] - POOL_V[0] * POOL_U[1];
+  const sink = [-POOL_V[0] / det, POOL_U[0] / det];
 
   // ---- legs (the far-left one is hidden behind the table) ----
   const leg = (u0, v0) => {
@@ -800,23 +811,24 @@ function drawPool(outer) {
   // ---- the bed ----
   shape(well, rect(RAIL, RAIL, W - RAIL, L - RAIL, -DROP), { fill: FELT, stroke: "none" });
   const foot = C + PL / 4, head = L - C - PL / 4;
-  [foot, head].forEach(v => shape(well, disc(W / 2, v, 6, -DROP, 14),
+  [foot, head].forEach(v => shape(well, disc(W / 2, v, 5, -DROP, 14),
     { fill: FELT_SHADE, "fill-opacity": ".55", stroke: "none" }));
 
   // ---- what lies on it ----
   const rows = [[1], [9, 2], [3, 8, 10], [11, 7, 14, 4], [6, 15, 13, 5, 12]];
   const gap = 2 * R + 0.6, balls = [];
-  rows.forEach((row, k) => row.forEach((n, j) =>
-    balls.push({ n, u: W / 2 + (j - k / 2) * gap, v: foot - k * gap * 0.866 })));
+  rows.forEach((row, n) => row.forEach((num, i) =>
+    balls.push({ n: num, u: W / 2 + (i - n / 2) * gap, v: foot - n * gap * 0.866 })));
   balls.push({ n: 0, u: W / 2, v: head });
   // the cue: tip on the cloth, shaft over the near cushion, butt past the rail
-  const CUE = { u0: 640, v0: 740, u1: 760, v1: L + 110 };
+  const CUE = { u0: 730, v0: 930, u1: 830, v1: L + 120 };
   const cueH = v => -DROP + 6 + (v - CUE.v0) * (DROP + 4) / (L - C - CUE.v0);
   const cueU = v => CUE.u0 + (v - CUE.v0) * (CUE.u1 - CUE.u0) / (CUE.v1 - CUE.v0);
   // shadows, on the cloth
   const shade = el("g", { opacity: ".32", stroke: "none", fill: FELT_SHADE }, well);
-  balls.forEach(b => shape(shade, disc(b.u + 10, b.v + 6, R * 0.95, -DROP, 20), {}));
-  el("path", { d: `M ${pq(cueU(CUE.v0) + 10, CUE.v0 + 4, -DROP).join(" ")} L ${pq(cueU(L - C) + 26, L - C, -DROP).join(" ")}`,
+  balls.forEach(b => { const [x, y] = pq(b.u, b.v, -DROP);
+    el("ellipse", { cx: (x + 9).toFixed(1), cy: (y + 1).toFixed(1), rx: R * 0.95, ry: R * 0.4 }, shade); });
+  el("path", { d: `M ${pq(cueU(CUE.v0) + 6, CUE.v0, -DROP).join(" ")} L ${pq(cueU(L - C) + 24, L - C, -DROP).join(" ")}`,
     stroke: FELT_SHADE, "stroke-width": "11", fill: "none" }, shade);
 
   // ---- cushions and rails ----
@@ -824,7 +836,7 @@ function drawPool(outer) {
   mouth.forEach(([u0, v0], i) => {
     const [u1, v1] = mouth[(i + 1) % mouth.length];
     const nu = v0 - v1, nv = u1 - u0;   // the wall's normal, into the opening
-    if (nu * 0.357 + nv <= 0) return;
+    if (nu * sink[0] + nv * sink[1] <= 0) return;
     const wood = (u0 === u1 && (u0 === a || u0 === W - a)) || (v0 === v1 && (v0 === a || v0 === L - a));
     shape(well, [pq(u0, v0), pq(u1, v1), pq(u1, v1, -DROP), pq(u0, v0, -DROP)],
       { fill: wood ? HOLE : nv > nu ? FELT_FAR : FELT_LEFT, "stroke-width": 4 });
@@ -837,12 +849,12 @@ function drawPool(outer) {
   el("path", { d: mouthD, "stroke-width": "6" }, root);
   shape(root, rect(0, 0, W, L), { "stroke-width": 10 });
   // sights: three between pockets along every rail
-  const sight = (u, v) => shape(root, [pq(u - 7, v), pq(u, v - 11), pq(u + 7, v), pq(u, v + 11)],
+  const sight = (u, v, du, dv) => shape(root, [pq(u - du, v), pq(u, v - dv), pq(u + du, v), pq(u, v + dv)],
     { fill: "#f6ecd4", "stroke-width": 1.5 });
   for (let n = 1; n < 8; n++) if (n !== 4) {
-    sight(RAIL / 2, C + n * PL / 8); sight(W - RAIL / 2, C + n * PL / 8);
+    sight(RAIL / 2, C + n * PL / 8, 6, 11); sight(W - RAIL / 2, C + n * PL / 8, 6, 11);
   }
-  for (let n = 1; n < 4; n++) { sight(C + n * PW / 4, RAIL / 2); sight(C + n * PW / 4, L - RAIL / 2); }
+  for (let n = 1; n < 4; n++) { sight(C + n * PW / 4, RAIL / 2, 11, 6); sight(C + n * PW / 4, L - RAIL / 2, 11, 6); }
   // pockets: a hole through the rail top, and — seen through the opening
   // between the cushions — the same hole dropping away at bed level
   const pocket = (u, v, r) => {
@@ -860,7 +872,8 @@ function drawPool(outer) {
   // ---- balls, far to near ----
   const COL = ["", "#f4c20d", "#2a64c5", "#e3402f", "#6a3fa0", "#f08a1c", "#1f8a4c", "#7d2424", "#1b1b1b"];
   const bb = R * 0.6, bc = Math.sqrt(R * R - bb * bb);
-  balls.sort((p, q) => (0.196 * p.u + 0.355 * p.v) - (0.196 * q.u + 0.355 * q.v));
+  const depth = b => POOL_U[1] * b.u + POOL_V[1] * b.v;
+  balls.sort((p, q) => depth(p) - depth(q));
   balls.forEach(b => {
     const [x, y] = pq(b.u, b.v, -DROP + R);
     const g = el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` }, root);
@@ -889,14 +902,14 @@ function drawPool(outer) {
   const at = (t, side) => { const w = (5 + 6.5 * t) * side;
     return [T[0] + ax * len * t - ay * w, T[1] + ay * len * t + ax * w]; };
   const seg = (t0, t1, fill) => shape(root, [at(t0, 1), at(t1, 1), at(t1, -1), at(t0, -1)], { fill, stroke: "none" });
-  seg(0, 0.014, "#3b7fd4"); seg(0.014, 0.045, "#fbf8ee"); seg(0.045, 0.6, "#ecd29c");
-  seg(0.6, 0.97, "#3a2418"); seg(0.97, 1, "#161616");
-  [0.615, 0.63, 0.9].forEach(t => el("path", { d: `M ${at(t, 1).join(" ")} L ${at(t, -1).join(" ")}`,
+  seg(0, 0.008, "#3b7fd4"); seg(0.008, 0.028, "#fbf8ee"); seg(0.028, 0.6, "#ecd29c");
+  seg(0.6, 0.975, "#3a2418"); seg(0.975, 1, "#161616");
+  [0.61, 0.62, 0.9].forEach(t => el("path", { d: `M ${at(t, 1).join(" ")} L ${at(t, -1).join(" ")}`,
     stroke: "#e2b866", "stroke-width": "3", "stroke-linecap": "butt" }, root));
   shape(root, [at(0, 1), at(1, 1), at(1, -1), at(0, -1)], { "stroke-width": 3.5, fill: "none" });
 
-  // ---- chalk, on the near rail ----
-  const cu = 250, cv = L - 60, cs = 24;
+  // ---- chalk, on the right rail ----
+  const cu = W - RAIL + 23, cv = mid + 330, cs = 26;
   shape(root, [pq(cu + cs, cv, cs), pq(cu + cs, cv + cs, cs), pq(cu + cs, cv + cs), pq(cu + cs, cv)],
     { fill: "#2459a0", "stroke-width": 2.5 });
   shape(root, [pq(cu, cv + cs, cs), pq(cu + cs, cv + cs, cs), pq(cu + cs, cv + cs), pq(cu, cv + cs)],
@@ -1332,7 +1345,7 @@ function applyTest() {
   if (TESTS.includes("pool")) topts.pool = true;
   if (topts.vase) { vase.on = true; drawVase(vaseG, topts); }
   if (topts.choc) drawChoc(chocG);
-  if (topts.pool) { drawPool($("poolG")); FIT_W = POOL_FIT_W; fit(); }
+  if (topts.pool) { drawPool($("poolG")); FIT_W = POOL_FIT.W; FIT_H = POOL_FIT.H; fit(); }
   if (TEST) renderCup();
 }
 applyTest();

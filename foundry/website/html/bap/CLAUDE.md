@@ -46,19 +46,24 @@ the shatter later.
   Playfair Display / Cormorant Garamond / Montserrat from Google Fonts,
   large text real, fine text small but real, seal ring = dashes).
   To the right of the birch table stands a red-felt pool table
-  (`drawPool`, its own `#poolSvg` layer): same plane, same projection,
-  its far short rail on the line of the far edge the cat baps
-  (`FAR_EDGE_Y`), long rails running down-left parallel to the rim.
-  It is placed in table coordinates (u along the far edge, v toward
-  the viewer, h up) through `pq()`; the bed lies `POOL.DROP` below the
-  rail tops and everything below the rail tops is clipped to the
-  opening between the cushions (`mouth`, cut back at 45 degrees at the
-  six pockets). 15 balls racked on the foot spot at the far end, cue
-  ball, a cue over the near rail, chalk. The gap between the tables
-  (`POOL.X`) keeps the cup's fall and wreck in plain view; the pool
-  layer sits above the cup layer (what falls off the birch table lands
-  behind it) and does not shake on a bap. With it on, `fit()` fits a
-  wider scene (`POOL_FIT_W`), so phones show everything smaller.
+  (`drawPool`, its own `#poolSvg` layer), in the same plane: its far
+  short rail on the line of the far edge the cat baps (`FAR_EDGE_Y`),
+  long rails running down-left exactly along the rim's direction
+  (`POOL_V`). It is placed in table coordinates (u along the far edge,
+  v along the rim, h up) through `pq()`. v is NOT foreshortened — the
+  first cut used `PLANE`'s half depth and read as a square table
+  ("not the proportion of a pool table", Andrew 2026-12-08) — so the
+  2:1 playing surface is 2:1 on screen and the long rails run about
+  twice the short ones. The bed lies `POOL.DROP` below the rail tops
+  and everything below the rail tops is clipped to the opening between
+  the cushions (`mouth`, cut back at 45 degrees at the six pockets).
+  15 balls racked on the foot spot at the far end, cue ball, a cue
+  over the near rail, chalk. The gap between the tables (`POOL.X`)
+  keeps the cup's fall and wreck in plain view; the pool layer sits
+  above the cup layer (what falls off the birch table lands behind it)
+  and does not shake on a bap. With it on, `fit()` fits `POOL_FIT`
+  (out to the table's far right corner, down to its near end), so the
+  cat scene shrinks to about two thirds on a desktop, more on a phone.
   `TABLE_OPTS` in index.html picks what stands in the scene (`vase`,
   `sorry`, `choc`, `pool`); the sorry card has been off since
   2026-09-22, `choc` (on 2026-11-16) off again since 2026-12-08,
