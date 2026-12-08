@@ -1,0 +1,8 @@
+Tuesday, December 8th, 2026
+# Error: the 11:12 line ends with + but the next line starts a new block with "-" instead of continuing with "+".
+# Before 2026-12-08 the whole open chain (10:48, 11:00, 11:12) was silently dropped from points and from the summary.
+{focus: [fw]}
+10:48 - [fw] lecture 2 [3] - [fw] critique ~+
+11:00 + [fw] critique [3] - [fw] critique ~[6] +
+11:12 + [fw] critique [6] - [fw] assignment ~[6] +
+11:24 - [fw] assignment [3] - [err] reply [3] - [...] f [3] --- 11:40

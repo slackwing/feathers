@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed (2026-12-08)
+
+#### Open continuation chains are now an error, not a silent drop
+- A block ending in `+` that is followed by a new block (`HH:MM -`), a rest block, `;;;` or a focus declaration now gets `[ERROR] continuation not closed - next line must start with HH:MM + (or end this block with --- HH:MM)` on the `+` line
+- Previously the whole open chain was skipped: no points, and its blicks were missing from `{summary}` (so from the dashboard too). Found via a `[nflx]` day summing to 00:04; a scan showed 23 such chains in 22 files over a year, about nine hours
+- A chain still open at the end of the timesheet (day in progress) is unchanged: no error
+- Test: `examples/error-continuation-not-closed.sxiva`
+
 ### Added (2026-07-23)
 
 #### Automatic Backfill of Missed Days

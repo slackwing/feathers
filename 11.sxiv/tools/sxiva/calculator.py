@@ -45,6 +45,9 @@ class PointCalculator:
     # Valid time boundaries (in minutes within the hour)
     STANDARD_BOUNDARIES = [0, 12, 24, 36, 48]
     START_BOUNDARIES = [8, 20, 32, 44, 56]
+    # Root nodes that may NOT follow a chain whose last line still ends with +
+    # (see the 'continuation not closed' validation in process_nodes).
+    CHAIN_BREAKERS = frozenset(['time_block', 'rest_block', 'break_marker', 'focus_declaration'])
 
     def __init__(self):
         self._parser = None
@@ -929,6 +932,25 @@ class PointCalculator:
                     # Collect the entire continuation chain
                     chain_indices = self.collect_continuation_chain(nodes, i, source_bytes)
                     chain_nodes = [nodes[idx] for idx in chain_indices]
+
+                    # VALIDATION: a chain whose last line still ends with + must not be
+                    # followed by more timesheet. A block (HH:MM -), rest, break or focus
+                    # line there means the + was never answered with "HH:MM +"; until
+                    # 2026-12-08 such a chain was silently dropped from points AND the
+                    # summary. A chain still open at the end of the timesheet is fine:
+                    # the day is in progress.
+                    last_node = chain_nodes[-1]
+                    next_idx = chain_indices[-1] + 1
+                    if (self.is_continuation_start(last_node, source_bytes)
+                            and next_idx < len(nodes)
+                            and nodes[next_idx].type in self.CHAIN_BREAKERS):
+                        line_num = last_node.start_point[0] + 1
+                        error_msg = ("[ERROR] continuation not closed - next line must start "
+                                     "with HH:MM + (or end this block with --- HH:MM)")
+                        issues.append((line_num, last_node.start_byte, error_msg, ""))
+                        block_points_map[id(last_node)] = (error_msg, None)
+                        i = next_idx
+                        continue
 
                     # Process the entire chain
                     result = self.calculate_continuation_chain_points(

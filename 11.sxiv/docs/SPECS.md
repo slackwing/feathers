@@ -400,6 +400,8 @@ These are **semantic rules** for tooling, not enforced by grammar:
 
 ### Continuation Block Rules
 - When a block ends with `+`, the next block must start with `TIME +`
+  - **Validated (2026-12-08)**: if a block (`TIME -`), rest block, `;;;` or focus declaration follows a block that ends in `+`, the calculator writes `[ERROR] continuation not closed - next line must start with HH:MM + (or end this block with --- HH:MM)` on the `+` line. Before this check the whole open chain was silently dropped from points **and** from the `{summary}` minutes.
+  - A chain still open at the end of the timesheet (followed only by `{summary}`, `{attributes}`, `===` or nothing) is not an error: the day is in progress.
 - Continuation blocks inherit block type (standard/shortened) based on timing rules
 - If **any** block in a continuation chain is an x-block, **all** blocks in that chain must be marked with `x`
   - This includes continuation blocks that would normally be standard (3-blick) blocks

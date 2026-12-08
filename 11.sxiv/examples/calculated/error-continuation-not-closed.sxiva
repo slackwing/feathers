@@ -1,0 +1,26 @@
+Tuesday, December 8th, 2026
+{focus: [fw]}
+10:48 - [fw] lecture 2 [3] - [fw] critique ~+
+11:00 + [fw] critique [3] - [fw] critique ~[6] +
+11:12 + [fw] critique [6] - [fw] assignment ~[6] + [ERROR] continuation not closed - next line must start with HH:MM + (or end this block with --- HH:MM)
+11:24 - [fw] assignment [3] - [err] reply [3] - [...] f [3] --- 11:40
+
+{summary}
+    [...] - 00:04
+    [err] - 00:04
+    [fw]  - 00:04
+
+{attributes}
+    [sleep]
+    [dist]
+    [soc]
+    [out]
+    [exe]
+    [dep]
+    [alc]
+    [xmx]
+    [drc]
+    [wea]
+    [meet]
+    [abi]
+    [save]
