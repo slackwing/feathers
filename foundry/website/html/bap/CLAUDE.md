@@ -48,22 +48,36 @@ the shatter later.
   To the right of the birch table stands a red-felt pool table
   (`drawPool`, its own `#poolSvg` layer), in the same plane: its far
   short rail on the line of the far edge the cat baps (`FAR_EDGE_Y`),
-  long rails running down-left exactly along the rim's direction
-  (`POOL_V`). It is placed in table coordinates (u along the far edge,
-  v along the rim, h up) through `pq()`. v is NOT foreshortened — the
-  first cut used `PLANE`'s half depth and read as a square table
-  ("not the proportion of a pool table", Andrew 2026-12-08) — so the
-  2:1 playing surface is 2:1 on screen and the long rails run about
-  twice the short ones. The bed lies `POOL.DROP` below the rail tops
-  and everything below the rail tops is clipped to the opening between
-  the cushions (`mouth`, cut back at 45 degrees at the six pockets).
-  15 balls racked on the foot spot at the far end, cue ball, a cue
-  over the near rail, chalk. The gap between the tables (`POOL.X`)
-  keeps the cup's fall and wreck in plain view; the pool layer sits
-  above the cup layer (what falls off the birch table lands behind it)
-  and does not shake on a bap. With it on, `fit()` fits `POOL_FIT`
-  (out to the table's far right corner, down to its near end), so the
-  cat scene shrinks to about two thirds on a desktop, more on a phone.
+  running down-left like the birch table, its centre line parallel to
+  the rim. It is placed in table coordinates (u along the far rail,
+  v along the long rails, h up) through `pq()`, a mild two-point
+  perspective: the point is laid out as a parallel drawing (`POOL_U`,
+  `POOL_V`), then pushed away from the far-left corner by
+  `s = HORIZON / (HORIZON - y)`, y = how far below that corner it sits
+  in the parallel drawing — sizes grow with the distance below a
+  horizon `POOL.HORIZON` px above the corner, as a camera would have
+  it; heights stay plumb and scale by the same s (`poolScale` = px per
+  unit at a point, used for the balls). Smaller `HORIZON` = stronger;
+  at 8356 the near rail is 15% longer than the far one. History, all
+  Andrew, 2026-12-08: the first cut used `PLANE`'s half depth and read
+  as square ("not the proportion of a pool table"); the second was a
+  parallel drawing at full depth ("very nice", but "totally parallel
+  looks a little weird ... closer to the bottom of the screen slightly
+  larger"). So: keep the on-screen measure of a pool table (`POOL_U`,
+  `POOL_V` are sized so the short rails average 1200px, the long ones
+  1.81x that, the playing surface 2:1) and keep the perspective mild.
+  If `HORIZON` changes, re-solve those two vectors (mean width, mean
+  length:width, centre line along the rim) rather than eyeballing.
+  The bed lies `POOL.DROP` below the rail tops and everything below
+  the rail tops is clipped to the opening between the cushions
+  (`mouth`, cut back at 45 degrees at the six pockets). 15 balls
+  racked on the foot spot at the far end, cue ball, a cue over the
+  near rail, chalk. The gap between the tables (`POOL.X`) keeps the
+  cup's fall and wreck in plain view; the pool layer sits above the
+  cup layer (what falls off the birch table lands behind it) and does
+  not shake on a bap. With it on, `fit()` fits `POOL_FIT` (out to the
+  table's far right corner, down to its near end), so the cat scene
+  shrinks to about two thirds on a desktop, more on a phone.
   `TABLE_OPTS` in index.html picks what stands in the scene (`vase`,
   `sorry`, `choc`, `pool`); the sorry card has been off since
   2026-09-22, `choc` (on 2026-11-16) off again since 2026-12-08,
@@ -76,6 +90,13 @@ the shatter later.
   (1px ~ 1mm), baps only move a grounded cup, but a bap can resonantly
   catch a cup that's just about to land. Scene space is 1800×1000,
   scaled to the viewport.
+- Only the birch table baps (Andrew, 2026-12-08: "only clicking the
+  table baps the table, not anywhere else like the pool table"): the
+  pointerdown listener sits on `#tableG` (top, slab, leg; `pointer-events:
+  visiblePainted` inside the click-through `#tableAndCup`), and every
+  layer above it is `pointer-events: none`, so a click on the cup or the
+  vase lands on the table under it. White space, the cat and the pool
+  table do nothing. Space still baps.
 - NO UI chrome (per Andrew: private site) — no title, counter, credit,
   or logout; just cat/table/cup plus the login overlay when logged out.
   A broken cup resets to home on refresh (shatters still counts).
