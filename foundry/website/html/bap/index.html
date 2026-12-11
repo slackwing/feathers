@@ -721,29 +721,44 @@ function closeCard() { cardEl.classList.add("hidden"); }
 cardEl.addEventListener("pointerdown", closeCard);
 
 /* ================= pool table =================
-   A red-felt pool table standing to the right of the birch one, in the
-   same plane: its far short rail lies on the line of the far edge the
-   cat baps, and it runs toward the viewer (down-left) the way the
-   birch table does, its centre line parallel to the birch rim.
+   A red-felt pool table standing to the right of the birch one, the
+   same height, parallel to it, its far short rail in line with the far
+   edge the cat baps. Both tables are drawn in ONE two-point
+   perspective, so that what is parallel in the room looks parallel:
+     - the horizon is the level line y = HORIZON_Y, far above the scene;
+     - every edge that runs the way the birch table's far edge does
+       (that edge itself, the pool table's two short rails) aims at the
+       point where the far edge's line meets the horizon, far off left;
+     - every edge that runs the way the birch table's rim does (the
+       rim, the pool table's two long rails) aims at RIM_VP, where the
+       rim's line meets the horizon, up-right;
+     - sizes grow in proportion to the distance below the horizon, and
+       heights stay plumb.
+   The birch table's paths are fixed art and are simply the two lines
+   the vanishing points are taken from. So the rails are NOT parallel
+   to the rim on screen: they fan out from RIM_VP, rim steepest-left,
+   then the left rail, then the right rail, and the gap between the
+   tables widens toward the viewer. (Two earlier cuts got this wrong:
+   rails drawn parallel to the rim, and then a perspective of the pool
+   table's own whose centre line was parallel to the rim. In both the
+   gap failed to widen toward the viewer and the tables looked askew
+   and the flush far edges looked out of line.)
    Everything is placed in table coordinates — u along the far rail, v
    along the long rails, h up from the rail tops — and projected by
-   pq(), a mild two-point perspective. pq() lays the point out as a
-   parallel drawing first (POOL_U, POOL_V per unit, from the far-left
-   corner), then pushes it away from that corner by
-       s = HORIZON / (HORIZON - y)
-   y being how far below the corner it sits in that drawing. That is
-   what a camera does to a level surface: sizes grow in proportion to
-   the distance below the horizon, here a line POOL.HORIZON px above
-   the corner. Lines through the corner stay where they were (the far
-   rail stays on the far edge's line); the long rails meet on the
-   horizon up-right and the short ones far off to the left; heights
-   stay plumb and scale by the same s. A smaller HORIZON is a stronger
-   perspective; at 8356 the near rail is 15% longer than the far one.
-   POOL_U and POOL_V are sized so the table still measures like a pool
-   table on screen: the two short rails average what one did drawn in
-   parallel (1200px), the long ones 1.81x that, the playing surface
-   2:1. (Depth is NOT halved the way PLANE halves it for the small
-   things on the birch table: a table drawn that way reads as square.)
+   pq(): the point is laid out as a parallel drawing (POOL_U, POOL_V
+   per unit, from the far-left corner) and pushed away from that corner
+   by s = d / (d - y), d being the corner's distance below the horizon
+   and y how far below the corner the point sits in the parallel
+   drawing. Lines through the corner keep their direction, which is why
+   POOL_U lies along the far edge's line and POOL_V along the line from
+   RIM_VP. A higher HORIZON_Y (nearer the scene) is a stronger
+   perspective; at -5542 the near rail is 25% longer than the far one.
+   POOL.K and POOL.LEN size the table so it still measures like a pool
+   table on screen: the two short rails average 1200px, the long ones
+   1.81x that, the playing surface 2:1. (Depth is NOT halved the way
+   PLANE halves it for the small things on the birch table: a table
+   drawn that way reads as square.) If HORIZON_Y or POOL.X changes,
+   re-solve K and LEN for those averages.
    The bed lies POOL.DROP below the rail tops, so the far and left
    cushion faces show and the near and right rails hide a strip of
    cloth. 15 balls racked on the foot spot at the far end, the cue ball
@@ -754,14 +769,14 @@ cardEl.addEventListener("pointerdown", closeCard);
    behind it.
    TABLE_OPTS.pool / ?test=pool. */
 const FAR_EDGE_Y = x => 110 + 0.2 * x;   // the line of the birch table's far edge
-const POOL_U = [0.889, 0.1778];          // parallel drawing, per unit of u: along that line
-// per unit of v: 2.2 degrees flatter than the birch rim, so that the
-// centre line — not the left rail — keeps the rim's direction
-const POOL_V = [-0.6267, 0.5847];
+const HORIZON_Y = -5542;
+// the birch rim leaves the corner (1000, 310) along (-0.705, 0.709): run
+// back up-right, it meets the horizon here
+const RIM_VP = [1000 + 0.705 / 0.709 * (310 - HORIZON_Y), HORIZON_Y];
 const POOL = {
-  X: 1980,               // far-left outer corner, on the far edge's line
-  HORIZON: 8356,         // how far above that corner the horizon lies
-  K: 0.907,              // px per unit of height at that corner (POOL_U's length)
+  X: 1792,               // far-left outer corner, on the far edge's line
+  K: 0.859,              // px per unit at that corner, along the far rail and up
+  LEN: 0.7874,           // and along the long rails
   W: 1200, L: 2170,      // outer size; the playing surface is 970 x 1940
   RAIL: 72, CUSH: 43,    // wood rail, then the cloth-covered cushion
   JAW: 80, SIDE_JAW: 66, // how far short of a corner / side pocket the cushions stop
@@ -771,11 +786,18 @@ const POOL = {
   LEG: 150, INSET: 70,
   R: 26,                 // ball radius
 };
-const poolNear = (u, v) => POOL.HORIZON / (POOL.HORIZON - POOL_U[1] * u - POOL_V[1] * v);
+const POOL_O = [POOL.X, FAR_EDGE_Y(POOL.X)];   // that corner
+const POOL_D = POOL_O[1] - HORIZON_Y;          // its distance below the horizon
+const POOL_U = [0.98 * POOL.K, 0.196 * POOL.K];
+const POOL_V = (() => {
+  const x = POOL_O[0] - RIM_VP[0], n = Math.hypot(x, POOL_D);
+  return [x / n * POOL.LEN, POOL_D / n * POOL.LEN];
+})();
+const poolNear = (u, v) => POOL_D / (POOL_D - POOL_U[1] * u - POOL_V[1] * v);
 function pq(u, v, h = 0) {
   const s = poolNear(u, v);
-  return [POOL.X + (POOL_U[0] * u + POOL_V[0] * v) * s,
-          FAR_EDGE_Y(POOL.X) + (POOL_U[1] * u + POOL_V[1] * v - POOL.K * h) * s];
+  return [POOL_O[0] + (POOL_U[0] * u + POOL_V[0] * v) * s,
+          POOL_O[1] + (POOL_U[1] * u + POOL_V[1] * v - POOL.K * h) * s];
 }
 // px per unit at a point of the table: what a ball's radius is drawn at there
 const poolScale = (u, v) => POOL.K * poolNear(u, v);

@@ -46,28 +46,40 @@ the shatter later.
   Playfair Display / Cormorant Garamond / Montserrat from Google Fonts,
   large text real, fine text small but real, seal ring = dashes).
   To the right of the birch table stands a red-felt pool table
-  (`drawPool`, its own `#poolSvg` layer), in the same plane: its far
-  short rail on the line of the far edge the cat baps (`FAR_EDGE_Y`),
-  running down-left like the birch table, its centre line parallel to
-  the rim. It is placed in table coordinates (u along the far rail,
-  v along the long rails, h up) through `pq()`, a mild two-point
-  perspective: the point is laid out as a parallel drawing (`POOL_U`,
-  `POOL_V`), then pushed away from the far-left corner by
-  `s = HORIZON / (HORIZON - y)`, y = how far below that corner it sits
-  in the parallel drawing — sizes grow with the distance below a
-  horizon `POOL.HORIZON` px above the corner, as a camera would have
-  it; heights stay plumb and scale by the same s (`poolScale` = px per
-  unit at a point, used for the balls). Smaller `HORIZON` = stronger;
-  at 8356 the near rail is 15% longer than the far one. History, all
-  Andrew, 2026-12-08: the first cut used `PLANE`'s half depth and read
-  as square ("not the proportion of a pool table"); the second was a
-  parallel drawing at full depth ("very nice", but "totally parallel
-  looks a little weird ... closer to the bottom of the screen slightly
-  larger"). So: keep the on-screen measure of a pool table (`POOL_U`,
-  `POOL_V` are sized so the short rails average 1200px, the long ones
-  1.81x that, the playing surface 2:1) and keep the perspective mild.
-  If `HORIZON` changes, re-solve those two vectors (mean width, mean
-  length:width, centre line along the rim) rather than eyeballing.
+  (`drawPool`, its own `#poolSvg` layer): same height, parallel to the
+  birch table, its far short rail in line with the far edge the cat
+  baps (`FAR_EDGE_Y`). Both tables share ONE two-point perspective:
+  a level horizon at `HORIZON_Y`; every edge running the way the far
+  edge does (the pool table's short rails too) aims at the point where
+  the far edge's line meets the horizon; every edge running the way
+  the birch rim does (the long rails too) aims at `RIM_VP`, where the
+  rim's line meets it; sizes grow with the distance below the horizon,
+  heights stay plumb. The birch table's paths are untouched — they are
+  the two lines the vanishing points come from. So on screen the rails
+  are NOT parallel to the rim: rim, left rail and right rail fan out
+  from `RIM_VP`, and the gap between the tables widens toward the
+  viewer. The table is placed in table coordinates (u along the far
+  rail, v along the long rails, h up) through `pq()`: a parallel
+  drawing (`POOL_U`, `POOL_V`) pushed away from the far-left corner by
+  `s = d / (d - y)` (d = the corner's distance below the horizon, y =
+  how far below the corner the point sits in the parallel drawing);
+  `poolScale` = px per unit at a point, used for the balls. A higher
+  `HORIZON_Y` is a stronger perspective; at -5542 the near rail is 25%
+  longer than the far one. `POOL.K` and `POOL.LEN` are solved so the
+  table still measures like a pool table on screen (short rails
+  average 1200px, long ones 1.81x that, playing surface 2:1) — re-solve
+  them if `HORIZON_Y` or `POOL.X` moves, don't eyeball. History, all
+  Andrew: (1) 2026-12-08 `PLANE`'s half depth read as square ("not the
+  proportion of a pool table"); (2) a parallel drawing at full depth
+  was "very nice" but "totally parallel looks a little weird ...
+  closer to the bottom of the screen slightly larger"; (3) a mild
+  perspective of the pool table's OWN (centre line parallel to the
+  rim) — wrong: the gap between the tables narrowed toward the viewer;
+  (4) 2026-12-11 "the parallel edges of the two tables and the flush
+  edge of the cat's edge and far edge of the pool table don't look
+  straight ... fix the pool table to have proper perspective" → the
+  shared vanishing points above. Lesson: perspective is a property of
+  the scene, not of one object.
   The bed lies `POOL.DROP` below the rail tops and everything below
   the rail tops is clipped to the opening between the cushions
   (`mouth`, cut back at 45 degrees at the six pockets). 15 balls
