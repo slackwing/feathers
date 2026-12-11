@@ -79,13 +79,19 @@ the shatter later.
   table's far right corner, down to its near end), so the cat scene
   shrinks to about two thirds on a desktop, more on a phone.
   `TABLE_OPTS` in index.html picks what stands in the scene (`vase`,
-  `sorry`, `choc`, `pool`); the sorry card has been off since
+  `sorry`, `choc`, `bar`, `pool`); the sorry card has been off since
   2026-09-22, `choc` (on 2026-11-16) off again since 2026-12-08,
-  `pool` has never been on. `?test=flowers` forces the vase + sorry
-  card, `?test=choc` the chocolate, `?test=pool` the pool table,
-  without touching the flags; these dressing hooks still load cup
-  state (the cup-owning hooks don't) and combine with commas, also
-  with one cup-owning hook: `?test=pool,choc,broken`.
+  `pool` has never been on. `bar` (on since 2026-12-11, tampopo's
+  ask via Andrew: "the chocolate bar back, but not with the card") is
+  the same bar in the same spot and turn with no card under it
+  (`drawChocBar`): one strip of tape sticks it straight to the table,
+  it opens nothing, and a click on it baps like a click on the cup.
+  `choc` wins if both are on. `?test=flowers` forces the vase + sorry
+  card, `?test=choc` the chocolate on its card, `?test=bar` the bare
+  bar, `?test=pool` the pool table, without touching the flags; these
+  dressing hooks still load cup state (the cup-owning hooks don't) and
+  combine with commas, also with one cup-owning hook:
+  `?test=pool,choc,broken`.
   Physics: near-real gravity
   (1px ~ 1mm), baps only move a grounded cup, but a bap can resonantly
   catch a cup that's just about to land. Scene space is 1800×1000,
@@ -102,5 +108,5 @@ the shatter later.
   A broken cup resets to home on refresh (shatters still counts).
 - Visual test hooks: `?test=down`, `?test=mid`, `?test=broken`,
   `?test=hearts`, `?test=picks`, `?test=flowers`, `?test=choc`,
-  `?test=pool`; `?cup=blue|green|pink` picks the cup.
+  `?test=bar`, `?test=pool`; `?cup=blue|green|pink` picks the cup.
   Sounds are WebAudio-synthesized; no audio assets.

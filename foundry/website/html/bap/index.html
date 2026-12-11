@@ -386,10 +386,14 @@ renderCup();
      sorry — the "sorry" card leaning against it (off since 2026-09-22)
      choc  — the chocolate bar on a birthday card (see drawChoc; off
              since 2026-12-08)
+     bar   — the same bar in the same place without the card, taped
+             straight to the table (see drawChocBar; choc wins if both
+             are on)
      pool  — the pool table standing to the right (see drawPool)
    ?test=flowers forces the vase, card included; ?test=choc the
-   chocolate; ?test=pool the pool table. They combine: ?test=pool,choc. */
-const TABLE_OPTS = { vase: true, sorry: false, choc: false, pool: false };
+   chocolate on its card; ?test=bar the bare bar; ?test=pool the pool
+   table. They combine: ?test=pool,choc. */
+const TABLE_OPTS = { vase: true, sorry: false, choc: false, bar: true, pool: false };
 const VASE_AT = { x: 255, y: 770 };   // base center, scene coords
 const vase = { on: false, vib: 0, sway: 0, vSway: 0 };
 const vaseG = $("vaseG");
@@ -531,7 +535,11 @@ function renderVase() {
    underside raised by its thickness (straight up on screen). The print
    is far too small to read — it's a texture. Clicking it opens the card
    (#card), whose own drawing is the same bar with a candle on it.
-   TABLE_OPTS.choc / ?test=choc. */
+   TABLE_OPTS.choc / ?test=choc.
+   The bar also comes on its own (drawChocBar, TABLE_OPTS.bar /
+   ?test=bar): same bar, same spot and turn, no card under it and
+   nothing to open — the tape sticks it straight to the table, and a
+   click on it baps the table like a click on the cup. */
 const CHOC_AT = { x: 700, y: 430 };
 const PLANE = "matrix(0.98 0.196 -0.35 0.355 0 0)";
 const BAR = { W: 186, H: 104, T: 7, ROT: -17 };
@@ -587,13 +595,15 @@ function drawBar(parent, rot) {
   return top;
 }
 // one strip of duct tape across the bar's short axis, long enough to be
-// stuck to the table beyond the card at both ends: sampled in the bar's frame, projected to screen,
-// lifted by the bar's thickness where it rides over the top and dropping
+// stuck to the table at both ends — `far` past the bar's far edge and
+// `near` past its near one, which with the card under it means past
+// the card too: sampled in the bar's frame, projected to screen, lifted
+// by the bar's thickness where it rides over the top and dropping
 // straight down at the near edge
-function chocTape(parent, rot) {
+function chocTape(parent, rot, far = 58, near = 130) {
   const { W, H, T } = BAR;
   const cr = Math.cos(rot * Math.PI / 180), sr = Math.sin(rot * Math.PI / 180);
-  const x0 = 36, x1 = 46, y0 = -H / 2 - 58, y1 = H / 2 + 130, w = 30;
+  const x0 = 36, x1 = 46, y0 = -H / 2 - far, y1 = H / 2 + near, w = 30;
   const lift = y => y < -H / 2 - 8 ? 0 : y < -H / 2 ? T * (y + H / 2 + 8) / 8 : y <= H / 2 ? T : 0;
   const proj = (x, y) => {
     const px = cr * x - sr * y, py = sr * x + cr * y;
@@ -637,6 +647,13 @@ function drawChoc(outer) {
   el("rect", { x: -BAR.W / 2 - 24, y: -BAR.H / 2 - 30, width: BAR.W + 48, height: BAR.H + 60,
     fill: "none" }, top);
   root.addEventListener("pointerdown", e => { e.stopPropagation(); openCard(); });
+}
+// just the bar, where it lay on the card, taped straight to the table
+function drawChocBar(outer) {
+  outer.innerHTML = "";
+  const root = el("g", { transform: `translate(${CHOC_AT.x} ${CHOC_AT.y})` }, outer);
+  drawBar(root, BAR.ROT);
+  chocTape(root, BAR.ROT, 96, 100);
 }
 // the card's own drawing: the same bar, flat, with one lit candle on it
 function drawCardArt() {
@@ -1313,8 +1330,8 @@ async function enter(me) {
   user = me;
   $("login").classList.add("hidden");
   // cup-owning test hooks own the scene; don't clear/redraw over them
-  // (table dressing like ?test=flowers / ?test=choc / ?test=pool still
-  // loads state)
+  // (table dressing like ?test=flowers / ?test=choc / ?test=bar /
+  // ?test=pool still loads state)
   if (TESTS.some(t => !DRESS_TESTS.includes(t))) { reveal(); return; }
   const res = await fetch(`${API}/state`).catch(() => null);
   if (res && res.ok) {
@@ -1352,7 +1369,7 @@ $("loginForm").addEventListener("submit", async e => {
 });
 // visual test hooks (harmless in prod; synchronous so screenshots are deterministic)
 const TESTS = (new URLSearchParams(location.search).get("test") || "").split(",").filter(Boolean);
-const DRESS_TESTS = ["flowers", "choc", "pool"];
+const DRESS_TESTS = ["flowers", "choc", "bar", "pool"];
 function applyTest() {
   const TEST = TESTS.find(t => !DRESS_TESTS.includes(t));
   if (TEST === "down") {
@@ -1366,9 +1383,11 @@ function applyTest() {
   const topts = { ...TABLE_OPTS };
   if (TESTS.includes("flowers")) { topts.vase = true; topts.sorry = true; }
   if (TESTS.includes("choc")) topts.choc = true;
+  if (TESTS.includes("bar")) topts.bar = true;
   if (TESTS.includes("pool")) topts.pool = true;
   if (topts.vase) { vase.on = true; drawVase(vaseG, topts); }
   if (topts.choc) drawChoc(chocG);
+  else if (topts.bar) drawChocBar(chocG);
   if (topts.pool) { drawPool($("poolG")); FIT_W = POOL_FIT.W; FIT_H = POOL_FIT.H; fit(); }
   if (TEST) renderCup();
 }
