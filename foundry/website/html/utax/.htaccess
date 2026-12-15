@@ -1,0 +1,17 @@
+# /utax/ is unlisted: keep search engines, archivers, link previewers,
+# AI crawlers and scripted clients out. See also /robots.txt and the
+# robots meta tag in index.html.
+<IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai"
+    Header always set Referrer-Policy "no-referrer"
+</IfModule>
+
+RewriteEngine On
+# Every real browser starts its user agent with "Mozilla/"; scripts and
+# HTTP libraries (curl, wget, python, ...) and blank user agents do not.
+RewriteCond %{HTTP_USER_AGENT} !^Mozilla/ [OR]
+# Anything that names itself as a robot. Kept to robot words so in-app
+# browsers (LinkedIn, Slack, ...) used by real readers still get through.
+RewriteCond %{HTTP_USER_AGENT} (bot|crawl|spider|slurp|scrap|archiv|fetch|preview|headless|phantom|lighthouse) [NC,OR]
+RewriteCond %{HTTP_USER_AGENT} (GPT|OpenAI|OAI-|Claude-|anthropic|Perplexity|meta-external|facebookexternalhit|cohere|Omgili|Kangaroo|GoogleOther|Google-(Extended|CloudVertex|InspectionTool|Read-Aloud|Site-Verification|Safety)|APIs-Google|Mediapartners|Yandex|Baidu|Sogou|Yeti/|Qwantify|ia_archiver|WhatsApp/|Slack-ImgProxy|Embedly|Iframely|Pinterest/) [NC]
+RewriteRule ^ - [F]
