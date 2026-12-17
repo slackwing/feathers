@@ -139,15 +139,15 @@
   position: absolute;
   /* Divide the top edge in five: the left two fifths are the left ear,
      the right two the right ear, both nudged inward 0.06 so a sliver of
-     head shows outside each and a small gap sits between them. Each ear
-     is an isosceles triangle, base 0.4, height 0.3 (apex ≈ 66°), with
+     head shows outside each and they nearly meet in the middle. Each ear
+     is an isosceles triangle, base 0.43, height 0.26 (apex ≈ 80°), with
      its base at the top edge and a stub running 0.1 into the square so
      ear and head stay one shape over the rounded corner. */
-  top: calc(var(--gos-cell) * -0.3);
-  width: calc(var(--gos-cell) * 0.4);
-  height: calc(var(--gos-cell) * 0.4);
+  top: calc(var(--gos-cell) * -0.26);
+  width: calc(var(--gos-cell) * 0.43);
+  height: calc(var(--gos-cell) * 0.36);
   background: var(--gos-kitty-black);
-  clip-path: polygon(50% 0, 100% 75%, 100% 100%, 0 100%, 0 75%);
+  clip-path: polygon(50% 0, 100% 72.2%, 100% 100%, 0 100%, 0 72.2%);
 }
 
 .gos-cell.gos-block-kitty.is-top::before,
