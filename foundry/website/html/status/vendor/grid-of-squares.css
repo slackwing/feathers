@@ -137,23 +137,27 @@
 .gos-swatch.gos-block-kitty::after {
   content: '';
   position: absolute;
-  top: calc(var(--gos-cell) * -0.3);
+  top: calc(var(--gos-cell) * -0.32);
   width: 0;
   height: 0;
-  /* wide and squat, cat not bat: each ear ~0.44 of a cell wide, 0.36 tall */
-  border-left: calc(var(--gos-cell) * 0.22) solid transparent;
-  border-right: calc(var(--gos-cell) * 0.22) solid transparent;
-  border-bottom: calc(var(--gos-cell) * 0.36) solid var(--gos-kitty-black);
+  /* Like a cat-face icon: each ear is a right triangle whose outer edge
+     continues the square's side straight up and whose inner edge slopes
+     down to the top edge about a third of the way in; the base runs
+     0.12 of a cell into the square, so ear and head are one silhouette
+     (and the ear covers the rounded corner). */
+  border-bottom: calc(var(--gos-cell) * 0.44) solid var(--gos-kitty-black);
 }
 
 .gos-cell.gos-block-kitty.is-top::before,
 .gos-swatch.gos-block-kitty::before {
   left: 0;
+  border-right: calc(var(--gos-cell) * 0.36) solid transparent;
 }
 
 .gos-cell.gos-block-kitty.is-top::after,
 .gos-swatch.gos-block-kitty::after {
   right: 0;
+  border-left: calc(var(--gos-cell) * 0.36) solid transparent;
 }
 
 /* Dance: a type below its quota (schema `dance`) wiggles. */
