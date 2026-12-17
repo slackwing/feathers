@@ -137,22 +137,23 @@
 .gos-swatch.gos-block-kitty::after {
   content: '';
   position: absolute;
-  top: calc(var(--gos-cell) * -0.35);
+  top: calc(var(--gos-cell) * -0.3);
   width: 0;
   height: 0;
-  border-left: calc(var(--gos-cell) * 0.2) solid transparent;
-  border-right: calc(var(--gos-cell) * 0.2) solid transparent;
-  border-bottom: calc(var(--gos-cell) * 0.45) solid var(--gos-kitty-black);
+  /* wide and squat, cat not bat: each ear ~0.44 of a cell wide, 0.36 tall */
+  border-left: calc(var(--gos-cell) * 0.22) solid transparent;
+  border-right: calc(var(--gos-cell) * 0.22) solid transparent;
+  border-bottom: calc(var(--gos-cell) * 0.36) solid var(--gos-kitty-black);
 }
 
 .gos-cell.gos-block-kitty.is-top::before,
 .gos-swatch.gos-block-kitty::before {
-  left: 1px;
+  left: 0;
 }
 
 .gos-cell.gos-block-kitty.is-top::after,
 .gos-swatch.gos-block-kitty::after {
-  right: 1px;
+  right: 0;
 }
 
 /* Dance: a type below its quota (schema `dance`) wiggles. */
