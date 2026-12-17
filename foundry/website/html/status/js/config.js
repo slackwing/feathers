@@ -18,6 +18,7 @@ const HOLIDAY_ZONES = [
 // Tag descriptions shown in the category chip tooltips (kept lowercase)
 const TAG_INFO = {
     abi: 'things for abi, e.g. halloween decoration',
+    pets: 'petcare (the cats)',
     crco: 'crucial conversations',
     crit: 'critical reading',
     staff: 'staff engineer',

@@ -1,8 +1,9 @@
 // Sabbatical '27 — a temporary card at the top of the status page: one
 // column of squares per day. Squares are counted by hobby-server
-// (GET /status/api/sabbatical, keyed by type); the grid is tuft's
-// grid-of-squares (vendor/, re-vendor with scripts/vendor-tuft.sh).
-// No legend; each column's tooltip lists its date and squares by type.
+// (GET /status/api/sabbatical, keyed by type; its scales — minutes per
+// square, the health formula — are dated there, in sabbatical.go); the
+// grid is tuft's grid-of-squares (vendor/, re-vendor with
+// scripts/vendor-tuft.sh). The key icon in the header lists the types.
 //
 // To remove after the sabbatical: delete this file and, in index.html, its
 // <script> plus the vendor/grid-of-squares <link> and <script>.
@@ -12,24 +13,30 @@
     // Hide the card after this date ('YYYY-MM-DD'); null = keep showing.
     const SHOW_UNTIL = null;
 
+    // 2026-12-17: the second scale. Columns grow to 48, every cap comes
+    // off (they balanced limited days; the days aren't limited now), and
+    // the server's abi and health scales change the same day.
+    const SCALE2 = '2026-12-17';
+
     const SETTINGS = {
         // Squares before the sabbatical don't count.
         start: '2026-10-22',
         // Higher rank sits lower in a day's column; max caps what a day
-        // earns, before bulldozing.
+        // earns, before bulldozing — until its maxChanges lift it.
         schema: [
-            { type: 'writing', color: 'green', rank: 7, bulldoze: true, max: 8 },
-            { type: 'netflix', color: 'red', rank: 6, bulldoze: true },
-            { type: 'crucial-conversations', color: 'orange', rank: 5, bulldoze: true, label: 'crucial conversations' },
-            { type: 'staff-engineer', color: 'white', rank: 4, bulldoze: true, label: 'staff engineer' },
-            { type: 'abi', color: 'yellow', rank: 3, bulldoze: true, max: 3 },
-            { type: 'health', color: 'blue', rank: 2, bulldoze: true },
+            { type: 'writing', color: '#3e7b3a', rank: 8, bulldoze: true, max: 8, maxChanges: [{ from: SCALE2, max: null }] },
+            { type: 'netflix', color: 'red', rank: 7, bulldoze: true, label: 'study' },
+            { type: 'crucial-conversations', color: 'orange', rank: 6, bulldoze: true, label: 'self-improvement' },
+            { type: 'staff-engineer', color: 'white', rank: 5, bulldoze: true, label: 'staff-level study' },
+            { type: 'abi', color: '#9fd65c', rank: 4, bulldoze: true, max: 3, maxChanges: [{ from: SCALE2, max: null }],
+              dance: { squares: 14, days: 7 } },
+            { type: 'petcare', block: 'kitty', rank: 3, bulldoze: true, dance: { squares: 5, days: 14 } },
+            { type: 'health', color: 'yellow', rank: 2, bulldoze: true },
             { type: 'editing', color: 'brown', rank: 1, bulldoze: true },
-            { type: 'critical-reading', color: 'purple', rank: 0, bulldoze: true, label: 'critical reading' }
+            { type: 'critical-reading', color: 'purple', rank: 0, bulldoze: true, label: 'reading' }
         ],
         height: 20,
-        // e.g. { from: '2027-01-24', height: 43 } once the date is known
-        heightChanges: [],
+        heightChanges: [{ from: SCALE2, height: 48 }],
         // Days off: unearned squares up to fill × height show as darker
         // grey squares on top of the real ones (they never bulldoze); on a
         // full day off the real squares are drawn as rainbows — a bonus.
@@ -57,13 +64,14 @@
 
     if (SHOW_UNTIL && localToday() > SHOW_UNTIL) return;
     if (!window.Tuft || !window.Tuft.GridOfSquares) return;
+    const GOS = window.Tuft.GridOfSquares;
 
     const card = document.createElement('section');
     card.className = 'chart-card sabbatical-card';
-    card.innerHTML = `<header><h2>Sabbatical '27</h2></header><div class="sabbatical-grid"></div>`;
+    card.innerHTML = `<header><h2>Sabbatical '27</h2>${GOS.renderKeyHTML(SETTINGS)}</header><div class="sabbatical-grid"></div>`;
     document.querySelector('main').prepend(card);
 
-    const grid = window.Tuft.GridOfSquares.mount(card.querySelector('.sabbatical-grid'), SETTINGS);
+    const grid = GOS.mount(card.querySelector('.sabbatical-grid'), SETTINGS);
     const types = SETTINGS.schema.map((t) => t.type);
 
     async function load() {

@@ -13,6 +13,13 @@
  * each drawn as a rainbow. Holiday squares are drawn after the overflow simulation, so
  * they never push anything out or carry on.
  *
+ * A type's cap can change on a date (maxChanges). A type can draw as a
+ * BLOCK instead of a flat color (built-in: 'kitty' — half black, half
+ * white, ears on the top square of each run). A type can DANCE: when it
+ * earned fewer than N squares in the last D days, every square it shows
+ * animates. A KEY (swatch → label, shown on hover) renders in the grid
+ * (`key: true`) or anywhere on the page (renderKeyHTML).
+ *
  * Three layers (tuft lib/ui rules):
  *   - core       normalizeSettings / createModel / layout — pure
  *   - renderer   renderHTML — pure, view model → HTML string
@@ -45,6 +52,9 @@
     empty: 'rgba(87, 80, 63, 0.14)',
   });
 
+  // Blocks the stylesheet knows how to paint (.gos-block-<name>); settings.blocks adds names.
+  const BUILTIN_BLOCKS = Object.freeze(['kitty']);
+
   const DEFAULTS = Object.freeze({
     height: 10,
     heightChanges: [],
@@ -58,6 +68,8 @@
     emptyColor: 'empty',
     todayMarker: true,
     legend: false,
+    key: false,
+    blocks: [],
     tooltip: 'counts',
     holidays: [],
   });
@@ -166,6 +178,14 @@
       fail(`tooltip must be 'counts', 'date' or 'none', got ${JSON.stringify(s.tooltip)}`);
     }
     s.emptyColor = resolveColor(s.emptyColor);
+    if (typeof s.key !== 'boolean') fail(`key must be true or false, got ${JSON.stringify(s.key)}`);
+    if (!Array.isArray(s.blocks)) fail('blocks must be an array of block names');
+    const blocks = new Set(BUILTIN_BLOCKS);
+    for (const b of s.blocks) {
+      if (typeof b !== 'string' || !/^[a-z][a-z0-9-]*$/.test(b)) fail(`bad block name ${JSON.stringify(b)} (lowercase letters, digits, dashes)`);
+      blocks.add(b);
+    }
+    s.blocks = [...blocks];
 
     // holidays: [{date, fill, bonus}] or [{from, to, fill, bonus}]
     // (inclusive), fill in (0, 1], default 1; bonus (real squares drawn as
@@ -200,15 +220,41 @@
       if (typeof rank !== 'number' || !Number.isFinite(rank)) fail(`schema ${t.type}: rank must be a number`);
       const max = t.max === undefined || t.max === null ? null : t.max;
       if (max !== null && !isPositiveInt(max)) fail(`schema ${t.type}: max must be a positive integer, got ${t.max}`);
-      const color = resolveColor(t.color);
+      // maxChanges: [{from, max}] — from that date on, the cap is max (null lifts it)
+      if (t.maxChanges !== undefined && !Array.isArray(t.maxChanges)) fail(`schema ${t.type}: maxChanges must be an array`);
+      const seenMax = new Set();
+      const maxChanges = (t.maxChanges || []).map((c) => {
+        if (!c || typeof c !== 'object') fail(`schema ${t.type}: maxChanges entries are {from, max}`);
+        dateToMs(c.from);
+        const m = c.max === undefined || c.max === null ? null : c.max;
+        if (m !== null && !isPositiveInt(m)) fail(`schema ${t.type}: maxChanges max must be a positive integer or null, got ${c.max}`);
+        if (seenMax.has(c.from)) fail(`schema ${t.type}: two maxChanges on ${c.from}`);
+        seenMax.add(c.from);
+        return { from: c.from, max: m };
+      }).sort((a, b) => (a.from < b.from ? -1 : 1));
+      // block: painted by the stylesheet instead of a color (color then optional)
+      const block = t.block === undefined || t.block === null ? null : t.block;
+      if (block !== null && !blocks.has(block)) fail(`schema ${t.type}: unknown block ${JSON.stringify(t.block)}`);
+      const color = block === null || t.color !== undefined ? resolveColor(t.color) : null;
+      // dance: {squares, days} — animate when fewer than `squares` were earned in the last `days` days
+      let dance = null;
+      if (t.dance !== undefined && t.dance !== null) {
+        if (typeof t.dance !== 'object' || !isPositiveInt(t.dance.squares) || !isPositiveInt(t.dance.days)) {
+          fail(`schema ${t.type}: dance is {squares, days}, both positive integers`);
+        }
+        dance = { squares: t.dance.squares, days: t.dance.days };
+      }
       const entry = {
         type: t.type,
         color,
+        block,
         rank,
         bulldoze: t.bulldoze === true,
         max,
+        maxChanges,
+        dance,
         label: t.label === undefined ? t.type : String(t.label),
-        light: isLight(color),
+        light: color !== null && isLight(color),
       };
       byType[t.type] = entry;
       return entry;
@@ -226,6 +272,16 @@
       else break;
     }
     return h;
+  }
+
+  /** A type's daily cap on a date: the last maxChange on or before it, else max (null = none). */
+  function maxOn(entry, date) {
+    let m = entry.max;
+    for (const c of entry.maxChanges) {
+      if (c.from <= date) m = c.max;
+      else break;
+    }
+    return m;
   }
 
   /** As many columns as fit the width, but at least minColumns. */
@@ -313,8 +369,9 @@
     const windowEnd = addDays(today, future);
 
     // Every day's own squares, in add order. Squares before `start` don't
-    // exist; a type's squares past its daily `max` don't either (the cap is
-    // on what a day earns, before any bulldozing).
+    // exist; a type's squares past its daily cap (max, as changed by
+    // maxChanges) don't either (the cap is on what a day earns, before any
+    // bulldozing).
     const own = new Map();
     const perDayType = new Map();
     let first = windowStart;
@@ -325,7 +382,7 @@
       if (s.start && e.date < s.start) return;
       const key = e.date + '|' + e.type;
       const already = perDayType.get(key) || 0;
-      const max = s.byType[e.type].max;
+      const max = maxOn(s.byType[e.type], e.date);
       const count = max === null ? e.count : Math.min(e.count, Math.max(0, max - already));
       if (count === 0) return;
       perDayType.set(key, already + count);
@@ -334,6 +391,20 @@
       for (let k = 0; k < count; k++) own.get(e.date).push({ type: e.type, seq, sub: k, carried: false });
       if (e.date < first) first = e.date;
     });
+
+    // Dance: a type that earned fewer than `squares` in the last `days`
+    // days (today included, caps applied) has every square it shows animate.
+    const dancing = {};
+    for (const t of s.schema) {
+      if (!t.dance) continue;
+      const since = addDays(today, -t.dance.days); // exclusive
+      let n = 0;
+      for (const [date, squares] of own) {
+        if (date <= since || date > today) continue;
+        for (const sq of squares) if (sq.type === t.type) n++;
+      }
+      if (n < t.dance.squares) dancing[t.type] = true;
+    }
 
     // Literal simulation, left → right. Days after the window can't affect
     // it (squares only move rightward), so stop at its end.
@@ -384,8 +455,10 @@
       const on = s.holidayOn.get(date);
       const isHoliday = !!on && !(s.start && date < s.start);
       const holiday = isHoliday ? Math.max(0, Math.round(on.fill * height) - stack.length) : 0;
-      const cells = stack.map((sq) => {
-        const cell = { type: sq.type, color: s.byType[sq.type].color, carried: sq.carried };
+      const cells = stack.map((sq, i) => {
+        // top: the highest square of a run of its type (blocks draw their ears there)
+        const top = i === stack.length - 1 || stack[i + 1].type !== sq.type;
+        const cell = { type: sq.type, color: s.byType[sq.type].color, carried: sq.carried, top };
         if (isHoliday && on.bonus) cell.bonus = true;
         return cell;
       });
@@ -401,7 +474,7 @@
         cells,
       });
     }
-    return { today, columns, future, todayIndex, windowStart, windowEnd, maxHeight, cols };
+    return { today, columns, future, todayIndex, windowStart, windowEnd, maxHeight, dancing, cols };
   }
 
   // ---------------------------------------------------------------------
@@ -427,6 +500,32 @@
     return shortDate(col.date) + (parts.length ? ' — ' + parts.join(' · ') : '');
   }
 
+  function swatchHTML(t) {
+    if (t.block) return `<i class="gos-swatch gos-block gos-block-${t.block}"></i>`;
+    return `<i class="gos-swatch${t.light ? ' is-light' : ''}" style="background:${t.color}"></i>`;
+  }
+
+  const KEY_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true">'
+    + '<circle cx="5" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    + '<path d="M8.2 8h6.8M12 8v3M14.5 8v2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+    + '</svg>';
+
+  /**
+   * The key: a small key icon that shows swatch → label on hover or focus,
+   * top of a column first. Pure. Rendered inside the grid with `key: true`,
+   * or put it anywhere (a card header) with this.
+   */
+  function renderKeyHTML(settings) {
+    const s = normalizeSettings(settings);
+    const out = ['<div class="gos-keybox"><button type="button" class="gos-keybtn" aria-label="key">', KEY_ICON, '</button><div class="gos-keylist">'];
+    for (const t of s.schema.slice().sort((a, b) => a.rank - b.rank)) {
+      out.push(`<span class="gos-key">${swatchHTML(t)}${escapeHTML(t.label)}</span>`);
+    }
+    if (s.holidays.length) out.push('<span class="gos-key"><i class="gos-swatch is-holiday"></i>holiday</span>');
+    out.push('</div></div>');
+    return out.join('');
+  }
+
   /** View model → HTML string. Pure. */
   function renderHTML(vm, settings) {
     const s = normalizeSettings(settings);
@@ -450,11 +549,17 @@
           continue;
         }
         const t = s.byType[cell.type];
+        const extra = (cell.carried ? ' is-carried' : '') + (cell.top && t.block ? ' is-top' : '') // only blocks draw a top
+          + (vm.dancing && vm.dancing[cell.type] ? ' is-dancing' : '');
         if (cell.bonus) { // the stylesheet paints it (--gos-bonus)
-          out.push(`<div class="gos-cell is-lit is-bonus${cell.carried ? ' is-carried' : ''}" data-type="${escapeHTML(cell.type)}"></div>`);
+          out.push(`<div class="gos-cell is-lit is-bonus${extra}" data-type="${escapeHTML(cell.type)}"></div>`);
           continue;
         }
-        const ccls = 'gos-cell is-lit' + (cell.carried ? ' is-carried' : '') + (t.light ? ' is-light' : '');
+        if (t.block) { // the stylesheet paints it (.gos-block-<name>)
+          out.push(`<div class="gos-cell is-lit gos-block gos-block-${t.block}${extra}" data-type="${escapeHTML(cell.type)}"></div>`);
+          continue;
+        }
+        const ccls = 'gos-cell is-lit' + extra + (t.light ? ' is-light' : '');
         out.push(`<div class="${ccls}" data-type="${escapeHTML(cell.type)}" style="background:${cell.color}"></div>`);
       }
       out.push('</div>');
@@ -468,11 +573,12 @@
     if (s.legend) {
       out.push('<div class="gos-legend">');
       for (const t of s.schema.slice().sort((a, b) => b.rank - a.rank)) {
-        out.push(`<span class="gos-key"><i class="gos-swatch${t.light ? ' is-light' : ''}" style="background:${t.color}"></i>${escapeHTML(t.label)}</span>`);
+        out.push(`<span class="gos-key">${swatchHTML(t)}${escapeHTML(t.label)}</span>`);
       }
       if (s.holidays.length) out.push('<span class="gos-key"><i class="gos-swatch is-holiday"></i>holiday</span>');
       out.push('</div>');
     }
+    if (s.key) out.push(renderKeyHTML(s));
     out.push('</div>');
     return out.join('');
   }
@@ -527,11 +633,18 @@
     createModel,
     layout,
     renderHTML,
+    renderKeyHTML,
     normalizeSettings,
     resolveColor,
     fitColumns,
     heightOn: (settings, date) => heightOn(normalizeSettings(settings), date),
+    maxOn: (settings, type, date) => {
+      const s = normalizeSettings(settings);
+      if (!s.byType[type]) fail(`unknown type ${JSON.stringify(type)}`);
+      return maxOn(s.byType[type], date);
+    },
     PALETTE,
+    BLOCKS: BUILTIN_BLOCKS,
     DEFAULTS,
   };
 

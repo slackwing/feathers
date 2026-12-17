@@ -1,6 +1,7 @@
 /* grid-of-squares (tuft lib/ui) — every selector lives under .gos.
    Theme by overriding the custom properties on .gos or an ancestor. */
-.gos {
+.gos,
+.gos-keybox { /* a key dropped outside the grid (renderKeyHTML) still needs the variables */
   --gos-cell: 10px;
   --gos-gap: 2px;
   --gos-radius: 2px;
@@ -12,6 +13,10 @@
      squares earned that day a bonus — the whole spectrum in each square */
   --gos-holiday: rgba(87, 80, 63, 0.34);
   --gos-bonus: linear-gradient(135deg, #e05d5d 0%, #f0913a 20%, #f0c419 40%, #74b355 60%, #5aa9e0 80%, #a77bca 100%);
+}
+
+.gos {
+  position: relative; /* the key (key: true) sits in the top-right corner */
 }
 
 .gos-grid {
@@ -29,6 +34,7 @@
 }
 
 .gos-cell {
+  position: relative; /* blocks hang their ears off the cell */
   width: var(--gos-cell);
   height: var(--gos-cell);
   border-radius: var(--gos-radius);
@@ -99,7 +105,135 @@
 
 .gos-swatch {
   display: inline-block;
+  position: relative;
   width: var(--gos-cell);
   height: var(--gos-cell);
   border-radius: var(--gos-radius);
+}
+
+/* Blocks: types painted here instead of by a color (schema `block`).
+   kitty — half black, half white on a diagonal; two ears on the top
+   square of each run (.is-top), overlapping the square above. */
+.gos,
+.gos-keybox {
+  --gos-kitty-black: #1c1a17;
+  --gos-kitty-white: #fbfaf7;
+}
+
+.gos-cell.gos-block-kitty,
+.gos-swatch.gos-block-kitty {
+  background: linear-gradient(135deg, var(--gos-kitty-black) 50%, var(--gos-kitty-white) 50%);
+  box-shadow: inset 0 0 0 1px var(--gos-light-edge);
+}
+
+.gos-cell.gos-block-kitty.is-top,
+.gos-swatch.gos-block-kitty {
+  z-index: 1; /* ears paint over the square above */
+}
+
+.gos-cell.gos-block-kitty.is-top::before,
+.gos-cell.gos-block-kitty.is-top::after,
+.gos-swatch.gos-block-kitty::before,
+.gos-swatch.gos-block-kitty::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--gos-cell) * -0.35);
+  width: 0;
+  height: 0;
+  border-left: calc(var(--gos-cell) * 0.2) solid transparent;
+  border-right: calc(var(--gos-cell) * 0.2) solid transparent;
+  border-bottom: calc(var(--gos-cell) * 0.45) solid var(--gos-kitty-black);
+}
+
+.gos-cell.gos-block-kitty.is-top::before,
+.gos-swatch.gos-block-kitty::before {
+  left: 1px;
+}
+
+.gos-cell.gos-block-kitty.is-top::after,
+.gos-swatch.gos-block-kitty::after {
+  right: 1px;
+}
+
+/* Dance: a type below its quota (schema `dance`) wiggles. */
+@keyframes gos-dance {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-2px) rotate(-10deg); }
+  75% { transform: translateY(-2px) rotate(10deg); }
+}
+
+.gos-cell.is-dancing {
+  animation: gos-dance 0.9s ease-in-out infinite;
+  z-index: 1;
+}
+
+.gos-col:nth-child(2n) .gos-cell.is-dancing { animation-delay: -0.3s; }
+.gos-col:nth-child(3n) .gos-cell.is-dancing { animation-delay: -0.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gos-cell.is-dancing { animation: none; }
+}
+
+/* Key: an icon that shows swatch → label on hover or focus. Inside .gos it
+   sits in the top-right corner; dropped anywhere else (renderKeyHTML) it
+   flows inline. */
+.gos,
+.gos-keybox {
+  --gos-paper: #fff;
+  --gos-line: rgba(0, 0, 0, 0.15);
+}
+
+.gos-keybox {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.gos > .gos-keybox {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+}
+
+.gos-keybtn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gos-muted, #666);
+  cursor: default;
+}
+
+.gos-keybtn svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+}
+
+.gos-keylist {
+  display: none;
+  position: absolute;
+  top: 22px;
+  right: 0;
+  z-index: 3;
+  padding: 6px 10px;
+  background: var(--gos-paper, #fff);
+  border: 1px solid var(--gos-line, rgba(0, 0, 0, 0.15));
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--gos-ink, #1a1a1a);
+  white-space: nowrap;
+}
+
+.gos-keybox:hover .gos-keylist,
+.gos-keybox:focus-within .gos-keylist {
+  display: block;
+}
+
+.gos-keylist .gos-key {
+  display: flex;
 }
