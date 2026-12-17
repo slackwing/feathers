@@ -137,27 +137,27 @@
 .gos-swatch.gos-block-kitty::after {
   content: '';
   position: absolute;
-  top: calc(var(--gos-cell) * -0.32);
-  width: 0;
-  height: 0;
-  /* Like a cat-face icon: each ear is a right triangle whose outer edge
-     continues the square's side straight up and whose inner edge slopes
-     down to the top edge about a third of the way in; the base runs
-     0.12 of a cell into the square, so ear and head are one silhouette
-     (and the ear covers the rounded corner). */
-  border-bottom: calc(var(--gos-cell) * 0.44) solid var(--gos-kitty-black);
+  /* Divide the top edge in five: the left two fifths are the left ear,
+     the right two the right ear, both nudged inward 0.06 so a sliver of
+     head shows outside each and a small gap sits between them. Each ear
+     is an isosceles triangle, base 0.4, height 0.3 (apex ≈ 66°), with
+     its base at the top edge and a stub running 0.1 into the square so
+     ear and head stay one shape over the rounded corner. */
+  top: calc(var(--gos-cell) * -0.3);
+  width: calc(var(--gos-cell) * 0.4);
+  height: calc(var(--gos-cell) * 0.4);
+  background: var(--gos-kitty-black);
+  clip-path: polygon(50% 0, 100% 75%, 100% 100%, 0 100%, 0 75%);
 }
 
 .gos-cell.gos-block-kitty.is-top::before,
 .gos-swatch.gos-block-kitty::before {
-  left: 0;
-  border-right: calc(var(--gos-cell) * 0.36) solid transparent;
+  left: calc(var(--gos-cell) * 0.06);
 }
 
 .gos-cell.gos-block-kitty.is-top::after,
 .gos-swatch.gos-block-kitty::after {
-  right: 0;
-  border-left: calc(var(--gos-cell) * 0.36) solid transparent;
+  right: calc(var(--gos-cell) * 0.06);
 }
 
 /* Dance: a type below its quota (schema `dance`) wiggles. */
