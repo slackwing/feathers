@@ -33,7 +33,7 @@
             { type: 'petcare', block: 'kitty', rank: 3, bulldoze: true, dance: { squares: 5, days: 14 } },
             { type: 'health', color: 'yellow', rank: 2, bulldoze: true },
             { type: 'editing', color: 'brown', rank: 1, bulldoze: true },
-            { type: 'critical-reading', color: 'purple', rank: 0, bulldoze: true, label: 'reading' }
+            { type: 'reading', color: 'purple', rank: 0, bulldoze: true }
         ],
         height: 20,
         heightChanges: [{ from: SCALE2, height: 48 }],
