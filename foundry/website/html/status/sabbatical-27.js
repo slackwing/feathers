@@ -37,6 +37,9 @@
         ],
         height: 20,
         heightChanges: [{ from: SCALE2, height: 48 }],
+        // Weekends are short days: 12 from the same date (overflow
+        // bulldozes into Monday as usual).
+        weekendHeightChanges: [{ from: SCALE2, height: 12 }],
         // Days off: unearned squares up to fill × height show as darker
         // grey squares on top of the real ones (they never bulldoze); on a
         // full day off the real squares are drawn as rainbows — a bonus.

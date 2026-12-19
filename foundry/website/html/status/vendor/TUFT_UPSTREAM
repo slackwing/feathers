@@ -1,5 +1,5 @@
 source: github.com/slackwing/tuft
 ref:    origin/main
-sha:    c4256ac
-at:     2026-12-17T21:20:07Z
+sha:    2e99030
+at:     2026-12-19T21:11:56Z
 files:  grid-of-squares.js grid-of-squares.css 

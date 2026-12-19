@@ -58,6 +58,8 @@
   const DEFAULTS = Object.freeze({
     height: 10,
     heightChanges: [],
+    weekendHeight: null,
+    weekendHeightChanges: [],
     bulldozeMode: 'skim',
     lookahead: 0.2,
     cellSize: 10,
@@ -163,6 +165,23 @@
       return { from: c.from, height: c.height };
     }).sort((a, b) => (a.from < b.from ? -1 : 1));
 
+    // weekendHeight: Saturdays and Sundays this tall (null: same as weekdays);
+    // weekendHeightChanges: [{from, height}] — from that date on; null turns it off
+    if (s.weekendHeight !== null && !isPositiveInt(s.weekendHeight)) {
+      fail(`weekendHeight must be a positive integer or null, got ${s.weekendHeight}`);
+    }
+    if (!Array.isArray(s.weekendHeightChanges)) fail('weekendHeightChanges must be an array');
+    const seenWeekend = new Set();
+    s.weekendHeightChanges = s.weekendHeightChanges.map((c) => {
+      if (!c || typeof c !== 'object') fail('weekendHeightChanges entries are {from, height}');
+      dateToMs(c.from);
+      const h = c.height === undefined || c.height === null ? null : c.height;
+      if (h !== null && !isPositiveInt(h)) fail(`weekendHeightChanges height must be a positive integer or null, got ${c.height}`);
+      if (seenWeekend.has(c.from)) fail(`two weekendHeightChanges on ${c.from}`);
+      seenWeekend.add(c.from);
+      return { from: c.from, height: h };
+    }).sort((a, b) => (a.from < b.from ? -1 : 1));
+
     if (s.bulldozeMode !== 'skim' && s.bulldozeMode !== 'proportional') {
       fail(`bulldozeMode must be 'skim' or 'proportional', got ${JSON.stringify(s.bulldozeMode)}`);
     }
@@ -264,8 +283,25 @@
     return s;
   }
 
-  /** A day's column height: the last heightChange on or before it, else height. */
+  function isWeekend(date) {
+    const d = new Date(dateToMs(date)).getUTCDay();
+    return d === 0 || d === 6;
+  }
+
+  /**
+   * A day's column height: the last heightChange on or before it, else
+   * height — unless it's a Saturday or Sunday with a weekend height in
+   * force (weekendHeight, as changed by weekendHeightChanges; null = none).
+   */
   function heightOn(s, date) {
+    if (isWeekend(date)) {
+      let w = s.weekendHeight;
+      for (const c of s.weekendHeightChanges) {
+        if (c.from <= date) w = c.height;
+        else break;
+      }
+      if (w !== null) return w;
+    }
     let h = s.height;
     for (const c of s.heightChanges) {
       if (c.from <= date) h = c.height;
