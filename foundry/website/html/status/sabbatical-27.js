@@ -13,7 +13,7 @@
     // Hide the card after this date ('YYYY-MM-DD'); null = keep showing.
     const SHOW_UNTIL = null;
 
-    // 2026-12-17: the second scale. Columns grow to 48, every cap comes
+    // 2026-12-17: the second scale. Columns grow to 36 (48 at first, too high), every cap comes
     // off (they balanced limited days; the days aren't limited now), and
     // the server's abi and health scales change the same day.
     const SCALE2 = '2026-12-17';
@@ -36,7 +36,7 @@
             { type: 'reading', color: 'purple', rank: 0, bulldoze: true }
         ],
         height: 20,
-        heightChanges: [{ from: SCALE2, height: 48 }],
+        heightChanges: [{ from: SCALE2, height: 36 }],
         // Weekends are short days: 12 from the same date (overflow
         // bulldozes into Monday as usual).
         weekendHeightChanges: [{ from: SCALE2, height: 12 }],
