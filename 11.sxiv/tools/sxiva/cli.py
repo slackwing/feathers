@@ -9,6 +9,7 @@ from datetime import datetime
 import subprocess
 from .calculator import PointCalculator
 from .sync import sync_now
+from .plugins import start_plugins
 
 
 def _get_data_path():
@@ -504,6 +505,10 @@ def open_today(date_str=None, yesterday=False, preserve=None, sync_local=False, 
     if not file_is_new:
         _sanitize_section_markers(file_path)
 
+    # Plugins (~/.sxiva/plugins.toml) run alongside the recalc and upload
+    # (unless SXIVA_NO_PLUGINS is set); their reports print after the upload's
+    plugins = None if os.environ.get('SXIVA_NO_PLUGINS') else start_plugins()
+
     # Recalculate all files silently (unless SXIVA_NO_RECALC is set)
     if not os.environ.get('SXIVA_NO_RECALC'):
         recalculate_all_files_silent(data_path)
@@ -512,6 +517,9 @@ def open_today(date_str=None, yesterday=False, preserve=None, sync_local=False, 
     if not os.environ.get('SXIVA_NO_SYNC'):
         api_url = 'http://127.0.0.1:5002/api/sxiva' if sync_local else None
         sync_now(data_path, api_url=api_url)
+
+    if plugins:
+        plugins.finish()
 
     # Open with editor
     editor = os.environ.get('EDITOR', 'vi')

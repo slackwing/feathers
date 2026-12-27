@@ -57,6 +57,18 @@ SXIVA is a time-tracking notation language with:
   server's last sync. The bearer token comes from `$SXIVA_API_TOKEN` or
   `~/.sxiva/token` — a secret, never commit it.
 
+## Plugins
+
+- `tools/sxiva/plugins/`: jobs that run when `sxiva` opens a day, in
+  worker threads alongside the recalc and upload; each returns a report,
+  printed after the upload's output. A plugin is a module with
+  `on_start(options) -> str`, registered in `PLUGINS`.
+- Which ones run is per machine: `[[plugin]]` tables in
+  `~/.sxiva/plugins.toml` (never in this repo). `SXIVA_NO_PLUGINS=1` skips.
+- `git-pull` (`repo`, optional `label`): `pull --ff-only`, never prompts,
+  reports the diffstat or git's error.
+- Tests: `tests/test_plugins.py` (throwaway local repos, no network).
+
 ## Examples Structure
 
 ### Source Examples (`examples/*.sxiva`)

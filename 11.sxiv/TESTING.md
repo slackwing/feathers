@@ -56,6 +56,7 @@ git diff examples/calculated/
 **How to run**:
 ```bash
 python3 tests/test_examples.py
+.venv/bin/python tests/test_plugins.py   # plugins (needs Python 3.11+ for tomllib)
 ```
 
 ### 4. Grammar Tests
@@ -142,6 +143,7 @@ After making changes, follow this checklist:
 | Calculation | `./regenerate.sh` | Point calculations, summaries, attributes |
 | CLI Commands | `./tests/cli/test_cli_commands.sh` | log-now, log-end, repeat-entry |
 | Python Unit | `python3 tests/test_examples.py` | Example validation |
+| Plugins | `.venv/bin/python tests/test_plugins.py` | Plugin config, runner, git-pull |
 | Grammar | `cd grammar && npx tree-sitter generate && gcc ...` | Parser compilation |
 
 ## Debugging Test Failures

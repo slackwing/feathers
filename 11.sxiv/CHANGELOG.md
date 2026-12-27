@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added (2026-12-27)
+
+#### Plugins
+- `sxiva` runs the plugins listed in `~/.sxiva/plugins.toml` alongside the dashboard upload when it opens a day, and prints their reports after the upload's
+- First plugin, `git-pull`: fast-forwards a repo and prints the diffstat (or git's error); never prompts, 30s timeout
+- `SXIVA_NO_PLUGINS=1` skips them; a broken config or crashing plugin is reported and never stops sxiva
+- Test: `tests/test_plugins.py`
+
 ### Fixed (2026-12-08)
 
 #### Open continuation chains are now an error, not a silent drop
