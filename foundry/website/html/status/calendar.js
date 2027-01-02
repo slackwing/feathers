@@ -24,9 +24,14 @@
     // strokes). ns = no stroke, k = a solid dot.
 
     const DAISY_PETALS = [0, 60, 120, 180, 240, 300]
-        .map((a) => `<ellipse class="f1" cx="12" cy="5.6" rx="2.4" ry="3" transform="rotate(${a} 12 9.2)"/>`).join('');
+        .map((a) => `<ellipse class="f1" cx="9.6" cy="5.6" rx="2.7" ry="3.4" transform="rotate(${a} 9.6 9.6)"/>`).join('');
 
-    const BOTTLE = 'M10.2 2.2H13.8V6C13.8 7.6 17 8.6 17 11.8V20.5A1.5 1.5 0 0 1 15.5 22H8.5A1.5 1.5 0 0 1 7 20.5V11.8C7 8.6 10.2 7.6 10.2 6Z';
+    // a beer bottle: long neck, round shoulders
+    const BOTTLE = 'M10.7 2.8H13.3V8.2C13.3 9.6 15.8 10.6 15.8 13V21A1.6 1.6 0 0 1 14.2 22.6H9.8A1.6 1.6 0 0 1 8.2 21V13C8.2 10.6 10.7 9.6 10.7 8.2Z';
+    // the people in front of a group: drawn once as a halo (the background
+    // color, cutting the people behind), then for real
+    const FRONT_HEAD = '<circle cx="12" cy="7.6" r="3.2"/>';
+    const FRONT_BODY = '<path d="M5.6 20.6V18.4C5.6 15.7 8.5 13.7 12 13.7S18.4 15.7 18.4 18.4V20.6Z"/>';
 
     const ICONS = {
         toothbrush: {
@@ -52,28 +57,32 @@
                 '<rect class="f2" x="2.8" y="11.4" width="18.4" height="2.2" rx="1.1"/><path d="M16.3 4.9H18.7"/>'
         },
         vacuum: {
-            fill: { f1: '#e76f51', f2: '#4a4a4a', f3: '#fde2d8' },
-            // upright, tipped back as it's pushed; the floor head stays flat
-            body: '<g transform="rotate(16 12 19)"><rect class="f2" x="9.4" y="1.2" width="5.2" height="2.4" rx="1.2"/><path d="M12 3.6V7.4M12 17.4V19"/>' +
-                '<rect class="f1" x="8.2" y="7.2" width="7.6" height="10.2" rx="3"/><rect class="f3" x="10.2" y="9.6" width="3.6" height="4.6" rx="1"/></g>' +
-                '<rect class="f2" x="4.6" y="18.8" width="15.6" height="3.2" rx="1.6"/>'
+            // canister on the floor, hose over the top, wand down to the nozzle
+            fill: { f1: '#e76f51', f2: '#4a4a4a' },
+            body: '<path class="bold" d="M9.8 12C10 6.2 13.4 3.4 16.6 3.9L19.8 19.6"/>' +
+                '<rect class="f2" x="15" y="2.6" width="3.4" height="2.6" rx="1.1" transform="rotate(12 16.7 3.9)"/>' +
+                '<path class="f1" d="M2 20.8V16.4a4.6 4.6 0 0 1 4.6-4.6h2.4a2.6 2.6 0 0 1 2.6 2.6v6.4z"/>' +
+                '<circle class="f2" cx="5.6" cy="20.6" r="1.8"/><rect class="f2" x="16" y="19.4" width="6.8" height="2.8" rx="1.4"/>'
         },
         pan: {
-            fill: { f1: '#4b4b4b', f2: '#ffffff', f3: '#ffc21a' },
-            body: '<rect class="f1" x="16.5" y="11.6" width="7" height="2.8" rx="1.4" transform="rotate(-28 16.5 13)"/>' +
-                '<circle class="f1" cx="10" cy="13.5" r="7.6"/>' +
-                '<path class="f2" d="M6 13.4c-.2-2.5 1.8-4.2 4-3.9c2.3.2 4.2 1.7 4 3.9c-.2 2.3-2.2 3.7-4.3 3.5c-2.2-.1-3.5-1.4-3.7-3.5z"/>' +
-                '<circle class="f3" cx="10.2" cy="13.2" r="1.9"/>'
+            // a skillet side on, steaming
+            fill: { f1: '#3d4852', f2: '#d9825b' },
+            body: '<path d="M6.2 9.4c-.9-1 .9-1.9 0-3.3M9.6 9.4c-.9-1 .9-1.9 0-3.3M13 9.4c-.9-1 .9-1.9 0-3.3"/>' +
+                '<rect class="f2" x="16" y="11.7" width="7.2" height="2.6" rx="1.3" transform="rotate(-22 16 13)"/>' +
+                '<path class="f1" d="M2.2 12.6H17L15.7 18A2 2 0 0 1 13.8 19.6H5.4A2 2 0 0 1 3.5 18Z"/>'
         },
         litterRobot: {
-            fill: { f1: '#dfe4ea', f2: '#39424c', f3: '#4fd1c5' },
-            body: '<path class="f1" d="M4.5 21.5V11a7.5 7.5 0 0 1 15 0V21.5Z"/><ellipse class="f2" cx="12" cy="11.6" rx="4.2" ry="4.6"/>' +
-                '<path d="M4.5 17.8H19.5M10.4 19.7H13.6"/><circle class="f3 ns" cx="12" cy="5.3" r="1"/>'
+            // Litter-Robot: a globe with a round entry, sitting in a box base
+            fill: { f1: '#eef1f4', f2: '#39424c', f3: '#8d99a6', f4: '#4fd1c5' },
+            body: '<circle class="f1" cx="12" cy="10.2" r="8.2"/><circle class="f2" cx="12" cy="9" r="4"/>' +
+                '<path class="f3" d="M3 14.4H21V20.6A1.6 1.6 0 0 1 19.4 22.2H4.6A1.6 1.6 0 0 1 3 20.6Z"/>' +
+                '<circle class="f4 ns" cx="12" cy="18.4" r="1"/>'
         },
         daisy: {
+            // the fountain's daisy spout, a drop falling off to the side
             fill: { f1: '#ffffff', f2: '#f7c948', f3: '#4aa3df' },
-            body: DAISY_PETALS + '<circle class="f2" cx="12" cy="9.2" r="2.5"/>' +
-                '<path class="f3" d="M12 16.4c1.5 2 2.3 3.1 2.3 4a2.3 2.3 0 0 1-4.6 0c0-.9.8-2 2.3-4z"/>'
+            body: DAISY_PETALS + '<circle class="f2" cx="9.6" cy="9.6" r="2.8"/>' +
+                '<path class="f3" d="M20 15.2c1.5 2 2.3 3.1 2.3 4a2.3 2.3 0 0 1-4.6 0c0-.9.8-2 2.3-4z"/>'
         },
         cup: {
             fill: { f1: '#c98b5a', f2: '#8a5a3b' },
@@ -109,17 +118,19 @@
                 '<circle class="f1" cx="10.4" cy="14.2" r="6.8"/><path d="M17.4 5.6q1.2-2.4 3.2-1.8"/>' +
                 '<path class="f2" d="M21 .9l.5 1.6 1.6.5-1.6.5-.5 1.6-.5-1.6-1.6-.5 1.6-.5z"/><path class="s2" d="M6.6 12.2a4.4 4.4 0 0 1 2.6-2.8"/>'
         },
-        volcano: {
-            fill: { f1: '#8b5e3c', f2: '#ff5a1f' },
-            body: '<path class="f1" d="M2.4 21.6L8.6 10.4H15.4L21.6 21.6Z"/>' +
-                '<path class="f2 ns" d="M8.9 10.9H15.1L14.2 13.6L13 12.2L11.8 15.2L10.6 12.4L9.6 13.2Z"/>' +
-                '<circle class="f2" cx="9.2" cy="6.4" r="1.5"/><circle class="f2" cx="12" cy="4" r="2"/><circle class="f2" cx="14.9" cy="6.6" r="1.3"/>'
+        mushroom: {
+            // mushroom cloud: cap, stem with a ring, the ground cloud
+            fill: { f1: '#ff7b2e', f2: '#ffb347', f3: '#b8bec6' },
+            body: '<path class="f2" d="M10.2 10.6C10.6 13.4 10.4 16.4 9.2 19H14.8C13.6 16.4 13.4 13.4 13.8 10.6Z"/>' +
+                '<ellipse class="f3" cx="12" cy="14.2" rx="5.4" ry="1.5"/>' +
+                '<path class="f3" d="M2.6 21.8C2.6 19.6 4.6 18.4 6.6 18.8C7.6 17.4 10 17 12 18C14 17 16.4 17.4 17.4 18.8C19.4 18.4 21.4 19.6 21.4 21.8Z"/>' +
+                '<path class="f1" d="M4.4 10.2A3 3 0 0 1 5.2 4.6A3.6 3.6 0 0 1 11.6 2.2A3.4 3.4 0 0 1 17.6 4A3 3 0 0 1 19.6 9.8C15 11.6 9 11.6 4.4 10.2Z"/>'
         },
         group: {
-            fill: { f1: '#f4a259', f2: '#f8cfa4' },
-            body: '<circle class="f2" cx="5.5" cy="8.5" r="2.2"/><path class="f2" d="M1.5 19a4 4 0 0 1 8 0z"/>' +
-                '<circle class="f2" cx="18.5" cy="8.5" r="2.2"/><path class="f2" d="M14.5 19a4 4 0 0 1 8 0z"/>' +
-                '<circle class="f1" cx="12" cy="7.2" r="2.8"/><path class="f1" d="M6.6 21a5.4 5.4 0 0 1 10.8 0z"/>'
+            fill: { f1: '#f4a259', f2: '#f9c99a' },
+            body: '<circle class="f2" cx="5.2" cy="9.4" r="2.3"/><path class="f2" d="M.9 19.6V18C.9 16 2.8 14.5 5.2 14.5S9.5 16 9.5 18V19.6Z"/>' +
+                '<circle class="f2" cx="18.8" cy="9.4" r="2.3"/><path class="f2" d="M14.5 19.6V18C14.5 16 16.4 14.5 18.8 14.5S23.1 16 23.1 18V19.6Z"/>' +
+                `<g class="halo">${FRONT_HEAD}${FRONT_BODY}</g><g class="f1">${FRONT_HEAD}${FRONT_BODY}</g>`
         },
         anxious: {
             fill: { f1: '#ffd966', f2: '#6ec6f0' },
@@ -128,12 +139,12 @@
                 '<path class="f2" d="M19.6 2.6c1.4 1.9 2.1 3 2.1 3.8a2.1 2.1 0 0 1-4.2 0c0-.8.7-1.9 2.1-3.8z"/>'
         },
         bottle: {
-            box: '5 1 14 22',
-            fill: { f1: '#f3ead6', f2: '#e39b2d' },
-            body: `<path class="f1 ns" d="${BOTTLE}"/>` +
-                '<path class="f2 ns liq-full" d="M7.6 11C8 9.6 9.6 8.9 10.6 8.2H13.4C14.4 8.9 16 9.6 16.4 11V20.4A1.1 1.1 0 0 1 15.3 21.5H8.7A1.1 1.1 0 0 1 7.6 20.4Z"/>' +
-                '<path class="f2 ns liq-half" d="M7.5 15.2H16.5V20.4A1.1 1.1 0 0 1 15.4 21.5H8.6A1.1 1.1 0 0 1 7.5 20.4Z"/>' +
-                `<path d="${BOTTLE}"/><path d="M10.2 4H13.8"/>`
+            box: '5 0 14 24',
+            fill: { f1: '#f6ead8', f2: '#a8551f', f3: '#e8b634', f4: '#fff6e0' },
+            body: `<path class="f1 ns" d="${BOTTLE}"/><path class="f2 ns liq-full" d="${BOTTLE}"/>` +
+                '<path class="f2 ns liq-half" d="M8.2 17.2H15.8V21A1.6 1.6 0 0 1 14.2 22.6H9.8A1.6 1.6 0 0 1 8.2 21Z"/>' +
+                '<rect class="f4" x="8.2" y="13.6" width="7.6" height="3.6" rx=".4"/>' +
+                `<path d="${BOTTLE}"/><rect class="f3" x="10.2" y="1" width="3.6" height="1.8" rx=".5"/>`
         },
         dumbbell: {
             fill: { f1: '#3d7be0' },
@@ -141,12 +152,10 @@
                 '<rect class="f1" x="4" y="6.5" width="3.4" height="11" rx="1.1"/><rect class="f1" x="16.6" y="6.5" width="3.4" height="11" rx="1.1"/>' +
                 '<rect class="f1" x="1.6" y="8.6" width="2.4" height="6.8" rx=".9"/><rect class="f1" x="20" y="8.6" width="2.4" height="6.8" rx=".9"/></g>'
         },
-        jack: {
-            fill: { f1: '#9fd65c' },
-            body: '<path d="M12 8.4L5.6 3.6M12 8.4L18.4 3.6M11 14L7 21.4M13 14L17 21.4"/>' +
-                '<circle class="f1" cx="12" cy="4.2" r="2.3"/><rect class="f1" x="10.3" y="7" width="3.4" height="7.4" rx="1.6"/>'
-        }
     };
+
+    // Abi's exercise: the same dumbbell, pink
+    ICONS.dumbbellPink = { ...ICONS.dumbbell, fill: { f1: '#ff6fa3' } };
 
     function svg(name) {
         const ic = ICONS[name];
@@ -178,14 +187,14 @@
              { key: 'out', kind: 'level', icon: 'skipping', n: 3, name: 'Out', names: ['Out <3h', 'Out <6h', 'Out 6h+'] }],
             [{ key: 'play', kind: 'level', icon: 'tv', n: 6, name: 'Play', names: [0.5, 1, 1.5, 2, 2.5, 3].map((h) => `Play ${h}h`) }],
             [{ key: 'quality', kind: 'words', words: QUALITY, when: ['cafe', 'play', 'out'], name: 'Quality' }],
-            [{ key: 'conf', kind: 'pick', icons: ['anger', 'storm', 'bomb', 'volcano'], values: [0.5, 1, 2, 3], names: ['Tiff', 'Fight', 'Big fight', 'Catastrophic'] }]
+            [{ key: 'conf', kind: 'pick', icons: ['anger', 'storm', 'bomb', 'mushroom'], values: [0.5, 1, 2, 3], names: ['Tiff', 'Fight', 'Big fight', 'Catastrophic'] }]
         ],
         [
             [{ key: 'soc', kind: 'level', icon: 'group', n: 3, name: 'Social', names: ['Social <3h', 'Social <6h', 'Social 6h+'] },
              { key: 'soc_taxing', kind: 'flag', icon: 'anxious', when: ['soc'], name: 'Taxing' }],
             [{ key: 'alc', kind: 'bottles', icon: 'bottle', n: 10, name: 'Drinks' }],
             [{ key: 'exe', kind: 'level', icon: 'dumbbell', n: 3, name: 'Exercise', names: ['1 set', '2 sets', '3 sets'] },
-             { key: 'abi_exe', kind: 'level', icon: 'jack', n: 2, name: 'Abi exercise', names: ['Abi mini', 'Abi full'] }],
+             { key: 'abi_exe', kind: 'level', icon: 'dumbbellPink', n: 2, name: 'Abi exercise', names: ['Abi mini', 'Abi full'] }],
             [{ key: 'drc', kind: 'numbers', fields: ['triggers', 'resisted', 'indulged'] }]
         ]
     ];
