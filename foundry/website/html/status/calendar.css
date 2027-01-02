@@ -80,6 +80,17 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
     .cal-s b, .cal-drc { display: none; }
 }
 
+/* Something isn't saved (calendar.js showSync; the title says what) */
+.cal-sync {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #dc2626;
+    align-self: center;
+}
+
+.cal-sync[hidden] { display: none; }
+
 /* Icons: grey outlines until lit */
 .cal-svg {
     fill: none;

@@ -3,17 +3,22 @@
 // rows (chores, time with Abi, social, drinks, exercise, DRC); lit icons
 // are what happened that day.
 //
-// PROTOTYPE: no backend yet. Entries live in this browser's localStorage
-// (STORE) so the UI can be iterated on before the API is designed. The
-// card mounts for READERS only; WRITER is the one who can change a day —
-// anyone else gets the same dialog read-only. (Client-side only for now:
-// the backend must enforce the same rule.)
+// Days are stored by hobby-server (sxiva project, internal/sxiva/calendar.go;
+// GET /status/api/calendar?from&to, PUT /status/api/calendar/{date} with
+// the day's whole entry). Access is the shared auth site "calendar": any
+// role there shows the card, admin may change a day (Andrew; Abi is a
+// viewer and gets the same dialog read-only). The server enforces both,
+// and validates every field — a new item needs its key in calendarFields
+// there too.
 (function () {
     'use strict';
 
     const ME = '/admin/api/me';
-    const READERS = ['andrew', 'abi'];
-    const WRITER = 'andrew';
+    const API = '/status/api/calendar';
+    const SITE = 'calendar';
+    const REFRESH_MS = 5 * 60 * 1000;
+    const RETRY_MS = [5000, 15000, 30000]; // then every 30 s
+    // the first prototype kept days in this browser; they're uploaded once
     const STORE = 'status-calendar-prototype';
     const WEEKS_BEFORE = 2;
     const WEEKS_AFTER = 2;
@@ -233,38 +238,15 @@
         return item.n > 1 ? `${item.name} ${i}` : item.name;
     }
 
-    // ---- storage (prototype) -------------------------------------------------
+    // ---- storage: hobby-server ----------------------------------------------------
 
-    let data = {};
-
-    function loadData() {
-        try {
-            data = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
-        } catch (e) {
-            data = {};
-        }
-        // the first prototype rated time in words
-        const WORDS = { bad: 'down', eh: 'side', okay: 'side', good: 'up', great: 'up2', amazing: 'up3' };
-        let moved = false;
-        for (const entry of Object.values(data)) {
-            if (entry && WORDS[entry.quality]) {
-                entry.quality = WORDS[entry.quality];
-                moved = true;
-            }
-        }
-        if (moved) saveData();
-    }
-
-    function saveData() {
-        try {
-            localStorage.setItem(STORE, JSON.stringify(data));
-        } catch (e) { /* private window: keep it in memory */ }
-    }
+    let data = {}; // date → entry, as the server last gave it plus edits since
 
     function entryOf(date) {
         return data[date] || {};
     }
 
+    // A change shows at once; the day's whole entry then goes to the server.
     function setValue(date, key, value) {
         const entry = { ...entryOf(date) };
         const empty = value === 0 || value === false || value === null || value === undefined || value === '' ||
@@ -273,7 +255,130 @@
         else entry[key] = value;
         if (Object.keys(entry).length) data[date] = entry;
         else delete data[date];
-        saveData();
+        queueSave(date);
+    }
+
+    async function fetchDays(from, to) {
+        const r = await fetch(`${API}?from=${from}&to=${to}`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(`calendar: ${r.status}`);
+        const out = {};
+        for (const d of (await r.json()).days) out[d.date] = d.entry;
+        return out;
+    }
+
+    // One save at a time; a newer edit of a day replaces its unsent one. A
+    // failure keeps the day queued and retries; a 400 is the server refusing
+    // the entry itself (no retry — it stays refused until that day next
+    // saves). The red dot shows while either is true; its title says why.
+    const pending = new Map();
+    const refused = new Map(); // date → the server's reason
+    let saving = false;
+    let failures = 0;
+    let retryTimer = null;
+    let retrying = '';
+    let loadProblem = '';
+
+    function queueSave(date) {
+        pending.set(date, entryOf(date));
+        flush();
+    }
+
+    async function flush() {
+        if (saving || retryTimer || !pending.size) return;
+        const [date, entry] = pending.entries().next().value;
+        pending.delete(date);
+        saving = true;
+        let error = null;
+        try {
+            const r = await fetch(`${API}/${date}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(entry)
+            });
+            const body = await r.text();
+            if (r.status === 400) {
+                let why = body;
+                try { why = JSON.parse(body).error; } catch (e) { /* plain text */ }
+                refused.set(date, why);
+                console.error(`calendar: ${date} refused: ${why}`);
+            } else if (!r.ok) {
+                error = r.status === 401 ? 'signed out' : `error ${r.status}`;
+            } else {
+                refused.delete(date);
+            }
+        } catch (e) {
+            error = e.message || 'offline';
+        }
+        saving = false;
+        if (error) {
+            console.error(`calendar: saving ${date}: ${error}`);
+            if (!pending.has(date)) pending.set(date, entry);
+            retrying = error;
+            retryTimer = setTimeout(() => {
+                retryTimer = null;
+                flush();
+            }, RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)]);
+        } else {
+            failures = 0;
+            retrying = '';
+            if (!pending.size) importDone();
+        }
+        showSync();
+        flush();
+    }
+
+    // The red dot (card header and dialog header) while something is unsaved.
+    function showSync() {
+        const text = retrying ? `Not saved (${retrying}) — retrying` :
+            refused.size ? `Not saved: ${[...refused.values()][0]}` : loadProblem;
+        document.querySelectorAll('.cal-sync').forEach((dot) => {
+            dot.hidden = !text;
+            dot.title = text;
+        });
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+        if (pending.size || saving) e.preventDefault();
+    });
+
+    // The first prototype's days, in this browser: each one the server
+    // doesn't have yet is uploaded, then the old key is kept as a backup.
+    let importing = null;
+
+    function localDays() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
+            return raw && typeof raw === 'object' ? raw : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function importLocal(local) {
+        const WORDS = { bad: 'down', eh: 'side', okay: 'side', good: 'up', great: 'up2', amazing: 'up3' };
+        importing = [];
+        for (const [date, entry] of Object.entries(local)) {
+            if (!entry || !Object.keys(entry).length || data[date]) continue;
+            const e = { ...entry };
+            if (WORDS[e.quality]) e.quality = WORDS[e.quality];
+            data[date] = e;
+            importing.push(date);
+            pending.set(date, e);
+        }
+        if (importing.length) flush();
+        else importDone();
+    }
+
+    function importDone() {
+        if (!importing || importing.some((d) => pending.has(d))) return;
+        try {
+            const raw = localStorage.getItem(STORE);
+            if (raw !== null) {
+                localStorage.setItem(`${STORE}-uploaded`, raw);
+                localStorage.removeItem(STORE);
+            }
+        } catch (e) { /* storage unavailable */ }
+        importing = null;
     }
 
     function applies(item, entry) {
@@ -318,7 +423,7 @@
     function mount() {
         card = document.createElement('section');
         card.className = 'chart-card calendar-card';
-        card.innerHTML = '<header><h2>Calendar</h2></header>' +
+        card.innerHTML = '<header><h2>Calendar</h2><span class="cal-sync" hidden></span></header>' +
             '<div class="cal-weekdays">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('') + '</div>' +
             '<div class="cal-grid"></div>';
         const sabbatical = document.querySelector('.sabbatical-card');
@@ -331,8 +436,29 @@
         renderGrid();
         // roll the weeks over at midnight
         setInterval(() => {
-            if (todayISO() !== shownToday) renderGrid();
+            if (todayISO() !== shownToday) refresh();
         }, 60 * 1000);
+        // pick up changes made elsewhere (Abi sees Andrew's days)
+        setInterval(refresh, REFRESH_MS);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') refresh();
+        });
+    }
+
+    function gridStart(today) {
+        return addDays(today, -parse(today).getDay() - 7 * WEEKS_BEFORE);
+    }
+
+    // Reload the days shown, unless something local isn't saved yet.
+    async function refresh() {
+        if (pending.size || saving || (dialog && dialog.open)) return;
+        try {
+            const today = todayISO();
+            data = await fetchDays(gridStart(today), today);
+        } catch (e) {
+            console.error(e);
+        }
+        renderGrid();
     }
 
     function mini(icon, extra) {
@@ -363,7 +489,7 @@
     function renderGrid() {
         const today = todayISO();
         shownToday = today;
-        const start = addDays(today, -parse(today).getDay() - 7 * WEEKS_BEFORE);
+        const start = gridStart(today);
         const total = 7 * (WEEKS_BEFORE + 1 + WEEKS_AFTER);
         let html = '';
         for (let i = 0; i < total; i++) {
@@ -423,6 +549,7 @@
             '<div class="cal-dialog-when"><span class="cal-dialog-weekday"></span><h3 class="cal-dialog-title"></h3></div>' +
             '<button type="button" class="cal-nav cal-prev" title="Previous day">‹</button>' +
             '<button type="button" class="cal-nav cal-next" title="Next day">›</button>' +
+            '<span class="cal-sync" hidden></span>' +
             '<button type="button" class="cal-close" title="Close">✕</button></div>' +
             '<div class="cal-dialog-body">' +
             GROUPS.map((g) => `<section class="cal-group cal-group-${g.id}"><h4 class="cal-group-name">${g.name}</h4><div class="cal-lines">` +
@@ -455,6 +582,7 @@
             if (e.key === 'ArrowRight') step(1);
         });
         document.body.append(dialog);
+        showSync();
     }
 
     // Clicking the icon that is already the value turns the row off, so any
@@ -545,11 +673,32 @@
 
     let editable = false;
 
-    function begin(me) {
-        if (card || !me || !READERS.includes(me.username)) return;
-        editable = me.username === WRITER;
-        loadData();
+    // 'edit' (admin on the calendar site), 'view' (any other role there but
+    // anonymous) or null.
+    function accessOf(me) {
+        const roles = ((me && me.roles) || []).filter((r) => r.website === SITE && r.role !== 'anonymous');
+        if (!roles.length) return null;
+        return roles.some((r) => r.role === 'admin') ? 'edit' : 'view';
+    }
+
+    async function begin(me) {
+        const level = accessOf(me);
+        if (card || !level) return;
+        editable = level === 'edit';
+        const today = todayISO();
+        const local = editable ? localDays() : null;
+        let from = gridStart(today);
+        if (local) for (const d of Object.keys(local)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < from) from = d;
         mount();
+        try {
+            data = await fetchDays(from, today);
+        } catch (e) {
+            console.error(e);
+            loadProblem = "Couldn't load the calendar";
+            showSync();
+        }
+        if (local) importLocal(local);
+        renderGrid();
     }
 
     (async function start() {
@@ -564,5 +713,5 @@
     document.addEventListener('status:signed-in', (e) => begin(e.detail));
 
     // Test hook
-    window.__calendar = { GROUPS, ICONS, get data() { return data; }, openDay, todayISO };
+    window.__calendar = { GROUPS, ICONS, get data() { return data; }, get pending() { return pending.size + (saving ? 1 : 0); }, openDay, todayISO };
 })();
