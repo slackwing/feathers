@@ -496,8 +496,9 @@
         });
         card.querySelector('.nr-prev').addEventListener('click', () => turn(-1));
         card.querySelector('.nr-next').addEventListener('click', () => turn(1));
-        const sabbatical = document.querySelector('.sabbatical-card');
-        if (sabbatical) sabbatical.after(card);
+        // Under the Calendar when it's there, else under Sabbatical '27.
+        const above = document.querySelector('.calendar-card') || document.querySelector('.sabbatical-card');
+        if (above) above.after(card);
         else document.querySelector('main').prepend(card);
 
         new ResizeObserver(layColumns).observe(card.querySelector('.nr-grid'));
@@ -555,7 +556,9 @@
                 });
                 const body = await r.text();
                 if (!r.ok) return fail(r.status === 401 ? 'Wrong name or password' : (body.trim() || `Error ${r.status}`));
-                const level = accessOf(JSON.parse(body));
+                const me = JSON.parse(body);
+                document.dispatchEvent(new CustomEvent('status:signed-in', { detail: me })); // e.g. the Calendar
+                const level = accessOf(me);
                 if (level === 'none') return fail('No access');
                 d.close();
                 document.querySelector('.nr-signin-wrap')?.remove();
