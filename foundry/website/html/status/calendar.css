@@ -68,18 +68,8 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
 .cal-mini { display: inline-flex; }
 .cal-mini .cal-svg { width: 16px; height: 16px; }
 
-.cal-s.cal-q {
-    padding: 2px 5px;
-    border-radius: 999px;
-    background: var(--q);
-    color: #fff;
-    font-weight: 600;
-}
-
 .cal-drc { gap: 3px; }
-.cal-drc i, .cal-num { font-style: normal; }
-.d-resisted { --d: #22a45d; }
-.d-indulged { --d: #dc2626; }
+.cal-drc i { font-style: normal; }
 .cal-drc .d-resisted, .cal-drc .d-indulged { color: var(--d); font-weight: 600; }
 
 @container (max-width: 640px) {
@@ -87,7 +77,7 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
     .cal-date { font-size: 0.7rem; }
     .cal-sum { gap: 2px; }
     .cal-mini .cal-svg { width: 10px; height: 10px; }
-    .cal-s b, .cal-s.cal-q, .cal-drc { display: none; }
+    .cal-s b, .cal-drc { display: none; }
 }
 
 /* Icons: grey outlines until lit */
@@ -105,10 +95,9 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
 .cal-svg .thin { stroke-width: 1; }
 .cal-svg .bold { stroke-width: 2.4; }
 .cal-svg .liq-half { display: none; }
-/* A group's front person: first drawn in the background color, to cut
-   the people behind it out cleanly */
+/* The shape in front (a group's front person, the nearer thumb): first
+   drawn in the background color, to cut what's behind it out cleanly */
 .cal-svg .halo { fill: var(--halo, #fff); stroke: var(--halo, #fff); stroke-width: 3.2; }
-.cal-ic:hover { --halo: var(--page); }
 
 .is-on .cal-svg { stroke: #3f3f3f; }
 .is-on .cal-svg .k { fill: #3f3f3f; }
@@ -121,23 +110,20 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
 .is-half .cal-svg .liq-full { display: none; }
 .is-half .cal-svg .liq-half { display: inline; }
 
-/* Quality colors */
-.q-bad { --q: #e5484d; }
-.q-eh { --q: #f08c3a; }
-.q-okay { --q: #d4a800; }
-.q-good { --q: #6cb33e; }
-.q-great { --q: #1fa596; }
-.q-amazing { --q: #8e5bd9; }
+/* DRC colors: triggers, resisted, indulged */
+.d-triggers { --d: #7d848e; --db: #eef0f3; }
+.d-resisted { --d: #1f9d55; --db: #e6f6ed; }
+.d-indulged { --d: #d93636; --db: #fdeced; }
 
 /* Day dialog */
 .cal-dialog {
     margin: auto;
     padding: 0;
-    width: min(760px, calc(100vw - 2rem));
+    width: min(660px, calc(100vw - 2rem));
     max-width: none;
     max-height: min(92vh, 900px);
     border: 0;
-    border-radius: 10px;
+    border-radius: 14px;
     background: var(--surface);
     color: var(--ink);
     font-family: var(--font);
@@ -152,16 +138,31 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
 .cal-dialog-head {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.8rem 1rem 0.8rem 1.1rem;
+    gap: 0.3rem;
+    padding: 1rem 1rem 0.9rem 1.4rem;
     border-bottom: 1px solid var(--line);
 }
 
-.cal-dialog-title {
-    order: -1;
+.cal-dialog-when {
     flex: 1;
-    font-size: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.1;
+}
+
+.cal-dialog-weekday {
+    font-size: 0.68rem;
     font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+
+.cal-dialog-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #222;
 }
 
 .cal-nav, .cal-close {
@@ -171,8 +172,8 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
     font-size: 1.3rem;
     line-height: 1;
     color: var(--ink-3);
-    padding: 0.15rem 0.45rem;
-    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    border-radius: 8px;
     cursor: pointer;
 }
 
@@ -183,90 +184,109 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
 .cal-dialog-body {
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.9rem 1.1rem 1.2rem;
-    columns: 2 320px;
-    column-gap: 2rem;
-}
-
-.cal-group {
-    break-inside: avoid;
+    padding: 1.1rem 1.4rem 1.5rem;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
-    padding-bottom: 1rem;
+    gap: 1.2rem;
 }
 
-.cal-row {
+.cal-group-name {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+
+.cal-group-name::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+}
+
+.cal-group-abi .cal-group-name { color: #d0668e; }
+.cal-group-abi .cal-group-name::after { background: #f6d5e2; }
+
+.cal-lines { display: flex; flex-direction: column; gap: 8px; }
+
+.cal-chips {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem 1.4rem;
-    min-height: 40px;
+    gap: 8px;
 }
 
-.cal-set { display: flex; align-items: center; gap: 2px; }
+.cal-chip {
+    --chip: #f3f4f6;
+    --halo: var(--chip);
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--chip);
+}
+
+.cal-group-abi .cal-chip { --chip: #fdf0f5; }
+
+.cal-chip-sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 7px 4px;
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.cal-set { display: flex; align-items: center; }
 .cal-set.is-disabled { opacity: 0.3; pointer-events: none; }
 
 .cal-ic {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     border: 0;
-    border-radius: 7px;
+    border-radius: 9px;
     background: none;
     cursor: pointer;
 }
 
-.cal-ic .cal-svg { width: 30px; height: 30px; }
-.cal-ic:hover { background: var(--page); }
+.cal-ic .cal-svg { width: 28px; height: 28px; }
+.cal-ic:hover { background: #fff; --halo: #fff; }
 .cal-ic:hover:not(.is-on) .cal-svg { stroke: #8a8a8a; }
 .cal-ic:focus-visible { outline: 2px solid #333; outline-offset: -2px; }
-/* Read-only (READERS who aren't the WRITER): same dialog, nothing reacts */
-.cal-dialog.is-readonly .cal-ic,
-.cal-dialog.is-readonly .cal-word { cursor: default; }
-.cal-dialog.is-readonly .cal-ic:hover { background: none; --halo: #fff; }
-.cal-dialog.is-readonly .cal-ic:hover:not(.is-on) .cal-svg { stroke: #c4c4c4; }
-.cal-dialog.is-readonly .cal-word:not(.is-on):hover { border-color: var(--line); color: var(--ink-2); }
-.cal-dialog.is-readonly .cal-num:focus { border-color: var(--line); border-left-color: var(--d, #999); }
+.cal-bottles .cal-ic { width: 23px; }
+.cal-bottles .cal-ic .cal-svg { width: 17px; }
 
-.cal-bottles .cal-ic { width: 25px; }
-.cal-bottles .cal-ic .cal-svg { width: 18px; }
-
-.cal-words { flex-wrap: wrap; gap: 4px; }
-
-.cal-word {
-    padding: 0.2rem 0.6rem;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: none;
-    color: var(--ink-2);
-    font: inherit;
-    font-size: 0.85rem;
-    cursor: pointer;
-}
-
-.cal-word:hover { border-color: var(--q); color: var(--q); }
-.cal-word.is-on { border-color: var(--q); background: var(--q); color: #fff; font-weight: 600; }
-
-.cal-numbers { gap: 6px; }
+.cal-numbers { gap: 5px; padding: 0 3px; }
 
 .cal-num {
-    width: 96px;
-    padding: 0.3rem 0.5rem;
-    appearance: textfield;
-    -moz-appearance: textfield;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--d, #999);
-    border-radius: 6px;
+    width: 38px;
+    height: 28px;
+    padding: 0 3px;
+    border: 1.5px solid var(--d);
+    border-radius: 8px;
+    background: var(--db);
+    color: var(--d);
     font: inherit;
     font-size: 0.9rem;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
 }
 
 .cal-num::-webkit-outer-spin-button,
 .cal-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cal-num:focus { outline: 2px solid var(--d); outline-offset: 1px; }
 
-.cal-num:focus { outline: none; border-color: #666; border-left-color: var(--d, #666); }
+/* Read-only (READERS who aren't the WRITER): same dialog, nothing reacts */
+.cal-dialog.is-readonly .cal-ic { cursor: default; }
+.cal-dialog.is-readonly .cal-ic:hover { background: none; --halo: var(--chip); }
+.cal-dialog.is-readonly .cal-ic:hover:not(.is-on) .cal-svg { stroke: #c4c4c4; }
+.cal-dialog.is-readonly .cal-num:focus { outline: none; }

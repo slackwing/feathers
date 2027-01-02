@@ -157,6 +157,24 @@
     // Abi's exercise: the same dumbbell, pink
     ICONS.dumbbellPink = { ...ICONS.dumbbell, fill: { f1: '#ff6fa3' } };
 
+    // Quality of time with Abi: thumbs — a fist (finger creases) with the
+    // thumb out, a sleeve at the wrist whose color is the level. Two and
+    // three up are smaller copies, each cut out of the one behind (halo).
+    const THUMB_SHAPES = '<rect x="8.2" y="2.2" width="4.8" height="11" rx="2.4" transform="rotate(-6 10.6 8)"/>' +
+        '<rect x="6.8" y="10" width="13.6" height="11.8" rx="3.2"/>';
+    const SLEEVE = '<rect x="2.2" y="11" width="4.6" height="10.6" rx="1.2"/>';
+    const THUMB = `<g class="f2">${SLEEVE}</g><g class="f1">${THUMB_SHAPES}</g><path d="M12.4 14H20.4M12.4 17.9H20.4"/>`;
+    const thumbs = (k, at) => at.map(([x, y], i) => `<g transform="translate(${x} ${y}) scale(${k})" style="stroke-width:${(1.5 / k).toFixed(2)}">` +
+        (i ? `<g class="halo" style="stroke-width:${(3.2 / k).toFixed(2)}">${SLEEVE}${THUMB_SHAPES}</g>` : '') + `${THUMB}</g>`).join('');
+    const HAND = '#ffc83d';
+    Object.assign(ICONS, {
+        thumbDown: { fill: { f1: HAND, f2: '#e5484d' }, body: `<g transform="rotate(180 12 12)">${THUMB}</g>` },
+        thumbSide: { fill: { f1: HAND, f2: '#f0a030' }, body: `<g transform="translate(24 0) scale(-1 1) rotate(-90 12 12)">${THUMB}</g>` },
+        thumbUp: { fill: { f1: HAND, f2: '#6cb33e' }, body: THUMB },
+        thumbUp2: { fill: { f1: HAND, f2: '#1fa596' }, body: thumbs(0.76, [[-1.4, 1.8], [6.4, 4.2]]) },
+        thumbUp3: { fill: { f1: HAND, f2: '#8e5bd9' }, body: thumbs(0.64, [[-1.4, 1.6], [3.6, 3.6], [8.6, 5.6]]) }
+    });
+
     function svg(name) {
         const ic = ICONS[name];
         const vars = Object.entries(ic.fill).map(([k, v]) => `--${k}:${v}`).join(';');
@@ -166,40 +184,48 @@
     // ---- what a day holds ---------------------------------------------------
     // kind: level (icons light up to the one clicked; n of them), bottles
     // (level in halves: the upper half of a bottle = a whole drink), pick
-    // (one of several icons), words (one word), flag (one icon, needs
-    // `when`), numbers (the DRC triple). `when` = only meaningful once one
-    // of those keys is set.
-
-    const QUALITY = ['bad', 'eh', 'okay', 'good', 'great', 'amazing'];
+    // (one of several icons), flag (one icon, needs `when`), numbers (the
+    // DRC triple). `when` = only meaningful once one of those keys is set.
+    // Each group is a section of chips; a chip holds one or more sets;
+    // 'break' starts a new line of chips.
 
     const GROUPS = [
-        [
-            [{ key: 'brush', kind: 'level', icon: 'toothbrush', n: 2, name: 'Brush' }],
-            [{ key: 'kitchen', kind: 'level', icon: 'dishes', n: 6, name: 'Kitchen' }],
-            [{ key: 'bathroom', kind: 'level', icon: 'toilet', n: 3, name: 'Bathroom', names: ['Toilet', 'Quick', 'Complete'] }],
-            [{ key: 'house', kind: 'level', icon: 'vacuum', n: 3, name: 'House' }],
-            [{ key: 'cook', kind: 'level', icon: 'pan', n: 3, name: 'Cook' }],
-            [{ key: 'litter', kind: 'level', icon: 'litterRobot', n: 1, name: 'Litter' },
-             { key: 'fountain', kind: 'level', icon: 'daisy', n: 1, name: 'Fountain' }]
-        ],
-        [
-            [{ key: 'cafe', kind: 'level', icon: 'cup', n: 1, name: 'Cafe' },
-             { key: 'out', kind: 'level', icon: 'skipping', n: 3, name: 'Out', names: ['Out <3h', 'Out <6h', 'Out 6h+'] }],
-            [{ key: 'play', kind: 'level', icon: 'tv', n: 6, name: 'Play', names: [0.5, 1, 1.5, 2, 2.5, 3].map((h) => `Play ${h}h`) }],
-            [{ key: 'quality', kind: 'words', words: QUALITY, when: ['cafe', 'play', 'out'], name: 'Quality' }],
-            [{ key: 'conf', kind: 'pick', icons: ['anger', 'storm', 'bomb', 'mushroom'], values: [0.5, 1, 2, 3], names: ['Tiff', 'Fight', 'Big fight', 'Catastrophic'] }]
-        ],
-        [
-            [{ key: 'soc', kind: 'level', icon: 'group', n: 3, name: 'Social', names: ['Social <3h', 'Social <6h', 'Social 6h+'] },
-             { key: 'soc_taxing', kind: 'flag', icon: 'anxious', when: ['soc'], name: 'Taxing' }],
-            [{ key: 'alc', kind: 'bottles', icon: 'bottle', n: 10, name: 'Drinks' }],
-            [{ key: 'exe', kind: 'level', icon: 'dumbbell', n: 3, name: 'Exercise', names: ['1 set', '2 sets', '3 sets'] },
-             { key: 'abi_exe', kind: 'level', icon: 'dumbbellPink', n: 2, name: 'Abi exercise', names: ['Abi mini', 'Abi full'] }],
-            [{ key: 'drc', kind: 'numbers', fields: ['triggers', 'resisted', 'indulged'] }]
-        ]
+        {
+            id: 'daily', name: 'Daily', chips: [
+                [{ key: 'brush', kind: 'level', icon: 'toothbrush', n: 2, name: 'Brush' }],
+                [{ key: 'kitchen', kind: 'level', icon: 'dishes', n: 6, name: 'Kitchen' }],
+                [{ key: 'alc', kind: 'bottles', icon: 'bottle', n: 10, name: 'Drinks' }],
+                [{ key: 'exe', kind: 'level', icon: 'dumbbell', n: 3, name: 'Exercise', names: ['1 set', '2 sets', '3 sets'] },
+                 { key: 'abi_exe', kind: 'level', icon: 'dumbbellPink', n: 2, name: 'Abi exercise', names: ['Abi mini', 'Abi full'] }],
+                [{ key: 'drc', kind: 'numbers', fields: ['triggers', 'resisted', 'indulged'] }],
+                [{ key: 'soc', kind: 'level', icon: 'group', n: 3, name: 'Social', names: ['Social <3h', 'Social <6h', 'Social 6h+'] },
+                 { key: 'soc_taxing', kind: 'flag', icon: 'anxious', when: ['soc'], name: 'Taxing' }]
+            ]
+        },
+        {
+            id: 'occasional', name: 'Occasional', chips: [
+                [{ key: 'bathroom', kind: 'level', icon: 'toilet', n: 3, name: 'Bathroom', names: ['Toilet', 'Quick', 'Complete'] }],
+                [{ key: 'house', kind: 'level', icon: 'vacuum', n: 3, name: 'House' }],
+                [{ key: 'cook', kind: 'level', icon: 'pan', n: 3, name: 'Cook' }],
+                [{ key: 'litter', kind: 'level', icon: 'litterRobot', n: 1, name: 'Litter' }],
+                [{ key: 'fountain', kind: 'level', icon: 'daisy', n: 1, name: 'Fountain' }]
+            ]
+        },
+        {
+            id: 'abi', name: 'With Abi', chips: [
+                [{ key: 'cafe', kind: 'level', icon: 'cup', n: 1, name: 'Cafe' }],
+                [{ key: 'out', kind: 'level', icon: 'skipping', n: 3, name: 'Out', names: ['Out <3h', 'Out <6h', 'Out 6h+'] }],
+                [{ key: 'play', kind: 'level', icon: 'tv', n: 6, name: 'Play', names: [0.5, 1, 1.5, 2, 2.5, 3].map((h) => `Play ${h}h`) }],
+                'break',
+                [{ key: 'quality', kind: 'pick', when: ['cafe', 'play', 'out'],
+                   icons: ['thumbDown', 'thumbSide', 'thumbUp', 'thumbUp2', 'thumbUp3'], values: ['down', 'side', 'up', 'up2', 'up3'],
+                   names: ['Thumbs down', 'Thumbs sideways', 'Thumbs up', 'Two thumbs up', 'Three thumbs up'] }],
+                [{ key: 'conf', kind: 'pick', icons: ['anger', 'storm', 'bomb', 'mushroom'], values: [0.5, 1, 2, 3], names: ['Tiff', 'Fight', 'Big fight', 'Catastrophic'] }]
+            ]
+        }
     ];
 
-    const ITEMS = GROUPS.flat(2);
+    const ITEMS = GROUPS.flatMap((g) => g.chips.filter((c) => c !== 'break').flat());
 
     function iconName(item, i) {
         if (item.names) return item.names[i - 1];
@@ -216,6 +242,16 @@
         } catch (e) {
             data = {};
         }
+        // the first prototype rated time in words
+        const WORDS = { bad: 'down', eh: 'side', okay: 'side', good: 'up', great: 'up2', amazing: 'up3' };
+        let moved = false;
+        for (const entry of Object.values(data)) {
+            if (entry && WORDS[entry.quality]) {
+                entry.quality = WORDS[entry.quality];
+                moved = true;
+            }
+        }
+        if (moved) saveData();
     }
 
     function saveData() {
@@ -315,8 +351,6 @@
             } else if (item.kind === 'pick') {
                 const i = item.values.indexOf(v);
                 if (i >= 0) html += `<span class="cal-s" title="${item.names[i]}">${mini(item.icons[i])}</span>`;
-            } else if (item.kind === 'words') {
-                html += `<span class="cal-s cal-q q-${v}">${v}</span>`;
             } else if (item.kind === 'numbers') {
                 html += `<span class="cal-s cal-drc" title="DRC: triggers, resisted, indulged">` +
                     item.fields.map((f) => `<i class="d-${f}">${v[f] ?? '–'}</i>`).join('') + '</span>';
@@ -365,26 +399,36 @@
             }
         } else if (item.kind === 'pick') {
             item.icons.forEach((icon, i) => { inner += b(i + 1, icon, item.names[i]); });
-        } else if (item.kind === 'words') {
-            inner = item.words.map((w) => `<button type="button" class="cal-word q-${w}" data-key="${item.key}" data-word="${w}" aria-pressed="false">${w}</button>`).join('');
         } else if (item.kind === 'numbers') {
-            inner = item.fields.map((f) => `<input class="cal-num d-${f}" data-key="${item.key}" data-field="${f}" type="number" inputmode="decimal" min="0" step="0.5" placeholder="${f}" title="${f}">`).join('');
+            inner = item.fields.map((f) => `<input class="cal-num d-${f}" data-key="${item.key}" data-field="${f}" type="number" inputmode="decimal" min="0" step="0.5" title="${f}" aria-label="${f}">`).join('');
         }
         return `<div class="cal-set cal-${item.kind}" data-set="${item.key}">${inner}</div>`;
+    }
+
+    // chips → lines of chips, split at each 'break'
+    function lines(chips) {
+        const out = [[]];
+        for (const chip of chips) {
+            if (chip === 'break') out.push([]);
+            else out[out.length - 1].push(chip);
+        }
+        return out;
     }
 
     function buildDialog() {
         dialog = document.createElement('dialog');
         dialog.className = 'cal-dialog';
         dialog.innerHTML = '<div class="cal-dialog-head">' +
+            '<div class="cal-dialog-when"><span class="cal-dialog-weekday"></span><h3 class="cal-dialog-title"></h3></div>' +
             '<button type="button" class="cal-nav cal-prev" title="Previous day">‹</button>' +
-            '<h3 class="cal-dialog-title"></h3>' +
             '<button type="button" class="cal-nav cal-next" title="Next day">›</button>' +
             '<button type="button" class="cal-close" title="Close">✕</button></div>' +
             '<div class="cal-dialog-body">' +
-            GROUPS.map((rows) => '<section class="cal-group">' +
-                rows.map((row) => `<div class="cal-row">${row.map(controlsHTML).join('')}</div>`).join('') +
-                '</section>').join('') +
+            GROUPS.map((g) => `<section class="cal-group cal-group-${g.id}"><h4 class="cal-group-name">${g.name}</h4><div class="cal-lines">` +
+                lines(g.chips).map((line) => '<div class="cal-chips">' +
+                    line.map((chip) => `<div class="cal-chip">${chip.map(controlsHTML).join('<span class="cal-chip-sep"></span>')}</div>`).join('') +
+                    '</div>').join('') +
+                '</div></section>').join('') +
             '</div>';
         dialog.querySelector('.cal-close').addEventListener('click', () => dialog.close());
         dialog.querySelector('.cal-prev').addEventListener('click', () => step(-1));
@@ -392,13 +436,7 @@
         dialog.addEventListener('click', (e) => {
             if (e.target === dialog) return dialog.close(); // the backdrop
             const ic = e.target.closest('.cal-ic');
-            if (ic) return press(ITEMS.find((x) => x.key === ic.dataset.key), +ic.dataset.i, e, ic);
-            const word = e.target.closest('.cal-word[data-word]');
-            if (word && editable) {
-                const entry = entryOf(openDate);
-                setValue(openDate, 'quality', entry.quality === word.dataset.word ? null : word.dataset.word);
-                changed();
-            }
+            if (ic) press(ITEMS.find((x) => x.key === ic.dataset.key), +ic.dataset.i, e, ic);
         });
         dialog.addEventListener('input', (e) => {
             const input = e.target.closest('.cal-num');
@@ -451,14 +489,6 @@
             const set = dialog.querySelector(`[data-set="${item.key}"]`);
             const v = entry[item.key];
             set.classList.toggle('is-disabled', !applies(item, entry));
-            if (item.kind === 'words') {
-                set.querySelectorAll('.cal-word').forEach((w) => {
-                    const on = w.dataset.word === v;
-                    w.classList.toggle('is-on', on);
-                    w.setAttribute('aria-pressed', on);
-                });
-                continue;
-            }
             if (item.kind === 'numbers') {
                 set.querySelectorAll('.cal-num').forEach((input) => {
                     const x = v && v[input.dataset.field];
@@ -492,7 +522,9 @@
     function openDay(date) {
         if (!dialog) buildDialog();
         openDate = date;
-        dialog.querySelector('.cal-dialog-title').textContent = longDate(date);
+        const d = parse(date);
+        dialog.querySelector('.cal-dialog-weekday').textContent = WEEKDAYS[d.getDay()];
+        dialog.querySelector('.cal-dialog-title').textContent = `${MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
         dialog.classList.toggle('is-readonly', !editable);
         dialog.querySelectorAll('.cal-num').forEach((input) => {
             input.value = '';
