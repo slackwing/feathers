@@ -5,12 +5,15 @@
 //
 // PROTOTYPE: no backend yet. Entries live in this browser's localStorage
 // (STORE) so the UI can be iterated on before the API is designed. The
-// card mounts only for the user OWNER.
+// card mounts for READERS only; WRITER is the one who can change a day —
+// anyone else gets the same dialog read-only. (Client-side only for now:
+// the backend must enforce the same rule.)
 (function () {
     'use strict';
 
     const ME = '/admin/api/me';
-    const OWNER = 'andrew';
+    const READERS = ['andrew', 'abi'];
+    const WRITER = 'andrew';
     const STORE = 'status-calendar-prototype';
     const WEEKS_BEFORE = 2;
     const WEEKS_AFTER = 2;
@@ -382,7 +385,7 @@
             const ic = e.target.closest('.cal-ic');
             if (ic) return press(ITEMS.find((x) => x.key === ic.dataset.key), +ic.dataset.i, e, ic);
             const word = e.target.closest('.cal-word[data-word]');
-            if (word) {
+            if (word && editable) {
                 const entry = entryOf(openDate);
                 setValue(openDate, 'quality', entry.quality === word.dataset.word ? null : word.dataset.word);
                 changed();
@@ -390,7 +393,7 @@
         });
         dialog.addEventListener('input', (e) => {
             const input = e.target.closest('.cal-num');
-            if (!input) return;
+            if (!input || !editable) return;
             const triple = { ...(entryOf(openDate).drc || {}) };
             const v = parseFloat(input.value);
             if (Number.isFinite(v) && v >= 0) triple[input.dataset.field] = v;
@@ -409,6 +412,7 @@
     // Clicking the icon that is already the value turns the row off, so any
     // value — 0 included — is one click away.
     function press(item, i, event, button) {
+        if (!editable) return;
         const entry = entryOf(openDate);
         const current = entry[item.key] || 0;
         let next;
@@ -480,7 +484,11 @@
         if (!dialog) buildDialog();
         openDate = date;
         dialog.querySelector('.cal-dialog-title').textContent = longDate(date);
-        dialog.querySelectorAll('.cal-num').forEach((input) => { input.value = ''; });
+        dialog.classList.toggle('is-readonly', !editable);
+        dialog.querySelectorAll('.cal-num').forEach((input) => {
+            input.value = '';
+            input.readOnly = !editable;
+        });
         paint();
         if (!dialog.open) dialog.showModal();
     }
@@ -493,8 +501,11 @@
 
     // ---- who sees it ---------------------------------------------------------------
 
+    let editable = false;
+
     function begin(me) {
-        if (card || !me || me.username !== OWNER) return;
+        if (card || !me || !READERS.includes(me.username)) return;
+        editable = me.username === WRITER;
         loadData();
         mount();
     }

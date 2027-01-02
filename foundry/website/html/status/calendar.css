@@ -220,6 +220,14 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
 .cal-ic:hover { background: var(--page); }
 .cal-ic:hover:not(.is-on) .cal-svg { stroke: #8a8a8a; }
 .cal-ic:focus-visible { outline: 2px solid #333; outline-offset: -2px; }
+/* Read-only (READERS who aren't the WRITER): same dialog, nothing reacts */
+.cal-dialog.is-readonly .cal-ic,
+.cal-dialog.is-readonly .cal-word { cursor: default; }
+.cal-dialog.is-readonly .cal-ic:hover { background: none; }
+.cal-dialog.is-readonly .cal-ic:hover:not(.is-on) .cal-svg { stroke: #c4c4c4; }
+.cal-dialog.is-readonly .cal-word:not(.is-on):hover { border-color: var(--line); color: var(--ink-2); }
+.cal-dialog.is-readonly .cal-num:focus { border-color: var(--line); border-left-color: var(--d, #999); }
+
 .cal-bottles .cal-ic { width: 25px; }
 .cal-bottles .cal-ic .cal-svg { width: 18px; }
 
