@@ -233,6 +233,19 @@
 
     const ITEMS = GROUPS.flatMap((g) => g.chips.filter((c) => c !== 'break').flat());
 
+    // ---- chores on a schedule (the only thing the day cards show) -------------
+    // Done when a day's entry says so; due `every` days after the last time
+    // (doing it early resets the clock). The icon sits on its due day; once
+    // that passes it moves to today — dancing one day late, shaking and
+    // flashing from two. Never done (in HISTORY_DAYS) = due today.
+
+    const RECURRING = [
+        { id: 'bathroom', name: 'Full bathroom clean', icon: 'toilet', every: 14, done: (e) => (e.bathroom || 0) >= 3 },
+        { id: 'litter', name: 'Litter bag', icon: 'litterRobot', every: 14, done: (e) => (e.litter || 0) >= 1 },
+        { id: 'fountain', name: 'Water fountain', icon: 'daisy', every: 14, done: (e) => (e.fountain || 0) >= 1 }
+    ];
+    const HISTORY_DAYS = 90; // how far back the last time is looked for
+
     function iconName(item, i) {
         if (item.names) return item.names[i - 1];
         return item.n > 1 ? `${item.name} ${i}` : item.name;
@@ -449,39 +462,58 @@
         return addDays(today, -parse(today).getDay() - 7 * WEEKS_BEFORE);
     }
 
+    // the days to load: the grid, and far enough back for the schedule
+    function loadFrom(today) {
+        const a = gridStart(today);
+        const b = addDays(today, -HISTORY_DAYS);
+        return a < b ? a : b;
+    }
+
     // Reload the days shown, unless something local isn't saved yet.
     async function refresh() {
         if (pending.size || saving || (dialog && dialog.open)) return;
         try {
             const today = todayISO();
-            data = await fetchDays(gridStart(today), today);
+            data = await fetchDays(loadFrom(today), today);
         } catch (e) {
             console.error(e);
         }
         renderGrid();
     }
 
-    function mini(icon, extra) {
-        return `<span class="cal-mini is-on${extra || ''}">${svg(icon)}</span>`;
+    function daysBetween(a, b) {
+        return Math.round((parse(b) - parse(a)) / 86400000);
     }
 
-    function summaryHTML(entry) {
-        let html = '';
-        for (const item of ITEMS) {
-            const v = entry[item.key];
-            if (!v || !applies(item, entry)) continue;
-            if (item.kind === 'level' || item.kind === 'flag') {
-                const count = item.key === 'play' ? `${v / 2}h` : (item.n > 1 && v > 1 ? v : '');
-                html += `<span class="cal-s" title="${iconName(item, v === true ? 1 : v)}">${mini(item.icon)}${count ? `<b>${count}</b>` : ''}</span>`;
-            } else if (item.kind === 'bottles') {
-                html += `<span class="cal-s" title="${v} drinks">${mini(item.icon)}<b>${v}</b></span>`;
-            } else if (item.kind === 'pick') {
-                const i = item.values.indexOf(v);
-                if (i >= 0) html += `<span class="cal-s" title="${item.names[i]}">${mini(item.icons[i])}</span>`;
-            } else if (item.kind === 'numbers') {
-                html += `<span class="cal-s cal-drc" title="DRC: triggers, resisted, indulged">` +
-                    item.fields.map((f) => `<i class="d-${f}">${v[f] ?? '–'}</i>`).join('') + '</span>';
+    // chore → its due date (the last time it was done + every)
+    function schedule(today) {
+        return RECURRING.map((chore) => {
+            let last = null;
+            for (const [date, entry] of Object.entries(data)) {
+                if (date <= today && chore.done(entry) && (!last || date > last)) last = date;
             }
+            return { chore, due: last ? addDays(last, chore.every) : today };
+        });
+    }
+
+    // the alerts a day's card shows: a chore on its due day, or — due or
+    // late — on today
+    function alertsHTML(date, today, due) {
+        let html = '';
+        for (const { chore, due: on } of due) {
+            let state;
+            let when;
+            if (on > today) {
+                if (date !== on) continue;
+                state = 'upcoming';
+                when = `due ${MONTHS[parse(on).getMonth()]} ${parse(on).getDate()}`;
+            } else {
+                if (date !== today) continue;
+                const late = daysBetween(on, today);
+                state = late === 0 ? 'due' : late === 1 ? 'late' : 'urgent';
+                when = late === 0 ? 'due today' : `${late} day${late === 1 ? '' : 's'} overdue`;
+            }
+            html += `<span class="cal-alert is-on is-${state}" data-chore="${chore.id}" title="${chore.name} — ${when}">${svg(chore.icon)}</span>`;
         }
         return html;
     }
@@ -491,6 +523,7 @@
         shownToday = today;
         const start = gridStart(today);
         const total = 7 * (WEEKS_BEFORE + 1 + WEEKS_AFTER);
+        const due = schedule(today);
         let html = '';
         for (let i = 0; i < total; i++) {
             const date = addDays(start, i);
@@ -500,15 +533,15 @@
             const cls = 'cal-day' + (date === today ? ' is-today' : '') + (future ? ' is-future' : '');
             const tag = future ? 'div' : 'button type="button"';
             html += `<${tag} class="${cls}" data-date="${date}" title="${longDate(date)}">` +
-                `<span class="cal-date">${label}</span><span class="cal-sum">${future ? '' : summaryHTML(entryOf(date))}</span>` +
+                `<span class="cal-date">${label}</span><span class="cal-alerts">${alertsHTML(date, today, due)}</span>` +
                 `</${future ? 'div' : 'button'}>`;
         }
         card.querySelector('.cal-grid').innerHTML = html;
     }
 
-    function renderDay(date) {
-        const cell = card && card.querySelector(`.cal-day[data-date="${date}"] .cal-sum`);
-        if (cell) cell.innerHTML = summaryHTML(entryOf(date));
+    // a change can move a chore's alert to another day: redraw them all
+    function renderDay() {
+        if (card) renderGrid();
     }
 
     // ---- the day dialog -------------------------------------------------------------
@@ -687,7 +720,7 @@
         editable = level === 'edit';
         const today = todayISO();
         const local = editable ? localDays() : null;
-        let from = gridStart(today);
+        let from = loadFrom(today);
         if (local) for (const d of Object.keys(local)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < from) from = d;
         mount();
         try {
@@ -713,5 +746,5 @@
     document.addEventListener('status:signed-in', (e) => begin(e.detail));
 
     // Test hook
-    window.__calendar = { GROUPS, ICONS, get data() { return data; }, get pending() { return pending.size + (saving ? 1 : 0); }, openDay, todayISO };
+    window.__calendar = { GROUPS, ICONS, RECURRING, get data() { return data; }, get pending() { return pending.size + (saving ? 1 : 0); }, openDay, todayISO };
 })();

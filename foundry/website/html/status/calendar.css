@@ -21,7 +21,7 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    min-height: 92px;
+    min-height: 76px;
     padding: 5px 7px 7px;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -47,37 +47,57 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
     font-variant-numeric: tabular-nums;
 }
 
-.cal-sum {
+/* Chore alerts (the only thing on a day's card): upcoming on the due day,
+   due today still, a day late dancing, later shaking + flashing red */
+.cal-alerts {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 3px 6px;
+    gap: 4px 6px;
+    padding-top: 2px;
 }
 
-.cal-s {
-    display: inline-flex;
-    align-items: center;
-    gap: 1px;
-    font-size: 0.7rem;
-    line-height: 1;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
+.cal-alert { display: inline-flex; --halo: var(--surface); }
+.cal-alert .cal-svg { width: 24px; height: 24px; }
+.cal-day.is-future .cal-alert { --halo: var(--page); }
+
+.cal-alert.is-late {
+    transform-origin: 50% 90%;
+    animation: cal-dance 1.1s ease-in-out infinite;
 }
 
-.cal-s b { font-weight: 600; }
-.cal-mini { display: inline-flex; }
-.cal-mini .cal-svg { width: 16px; height: 16px; }
+.cal-alert.is-urgent {
+    animation: cal-shake 0.16s linear infinite, cal-flash 0.9s ease-in-out infinite;
+}
 
-.cal-drc { gap: 3px; }
-.cal-drc i { font-style: normal; }
-.cal-drc .d-resisted, .cal-drc .d-indulged { color: var(--d); font-weight: 600; }
+@keyframes cal-dance {
+    0%, 50%, 100% { transform: rotate(0) translateY(0); }
+    25% { transform: rotate(-14deg) translateY(-3px); }
+    75% { transform: rotate(14deg) translateY(-3px); }
+}
+
+@keyframes cal-shake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-1.5px, 0.5px); }
+    50% { transform: translate(1.5px, -0.5px); }
+    75% { transform: translate(-1px, -0.5px); }
+}
+
+@keyframes cal-flash {
+    0%, 100% { filter: drop-shadow(0 0 0 rgba(220, 38, 38, 0)); }
+    50% { filter: drop-shadow(0 0 4px rgba(220, 38, 38, 1)) drop-shadow(0 0 7px rgba(220, 38, 38, 0.7)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cal-alert.is-late { animation: none; }
+    .cal-alert.is-urgent { animation: none; filter: drop-shadow(0 0 4px rgba(220, 38, 38, 1)); }
+}
 
 @container (max-width: 640px) {
     .cal-day { min-height: 58px; padding: 3px 4px 4px; }
     .cal-date { font-size: 0.7rem; }
-    .cal-sum { gap: 2px; }
-    .cal-mini .cal-svg { width: 10px; height: 10px; }
-    .cal-s b, .cal-drc { display: none; }
+    .cal-alerts { gap: 2px; }
+    .cal-alert .cal-svg { width: 14px; height: 14px; }
 }
 
 /* Something isn't saved (calendar.js showSync; the title says what) */
