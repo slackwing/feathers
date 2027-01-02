@@ -61,13 +61,17 @@
                 '<path class="f1" d="M4 13.6C4 17.4 7 19.4 10.6 19.4L11.2 21.6H17.2L16.6 18.6C18.8 17.4 20 15.8 20 13.6Z"/>' +
                 '<rect class="f2" x="2.8" y="11.4" width="18.4" height="2.2" rx="1.1"/><path d="M16.3 4.9H18.7"/>'
         },
-        vacuum: {
-            // canister on the floor, hose over the top, wand down to the nozzle
-            fill: { f1: '#e76f51', f2: '#4a4a4a' },
-            body: '<path class="bold" d="M9.8 12C10 6.2 13.4 3.4 16.6 3.9L19.8 19.6"/>' +
-                '<rect class="f2" x="15" y="2.6" width="3.4" height="2.6" rx="1.1" transform="rotate(12 16.7 3.9)"/>' +
-                '<path class="f1" d="M2 20.8V16.4a4.6 4.6 0 0 1 4.6-4.6h2.4a2.6 2.6 0 0 1 2.6 2.6v6.4z"/>' +
-                '<circle class="f2" cx="5.6" cy="20.6" r="1.8"/><rect class="f2" x="16" y="19.4" width="6.8" height="2.8" rx="1.4"/>'
+        house: {
+            fill: { f1: '#e76f51', f2: '#fdebd9', f3: '#8a5a3b', f4: '#9fd3f0' },
+            body: '<rect class="f1" x="15.4" y="3.6" width="2.8" height="5.4" rx=".5"/>' +
+                '<rect class="f2" x="4.6" y="10.6" width="14.8" height="11" rx=".8"/>' +
+                '<path class="f1" d="M2.2 11.8L12 3.4L21.8 11.8Z"/>' +
+                '<rect class="f3" x="10" y="15" width="4" height="6.6" rx=".6"/>' +
+                '<rect class="f4" x="6.2" y="13.6" width="2.6" height="2.6" rx=".4"/><rect class="f4" x="15.2" y="13.6" width="2.6" height="2.6" rx=".4"/>'
+        },
+        drop: {
+            fill: { f1: '#6ec6f0' },
+            body: '<path class="f1" d="M12 3.2c3.5 4.6 5.4 7.5 5.4 10.1a5.4 5.4 0 0 1-10.8 0c0-2.6 1.9-5.5 5.4-10.1z"/>'
         },
         pan: {
             // a skillet side on, steaming
@@ -223,7 +227,7 @@
         {
             id: 'occasional', name: 'Occasional', chips: [
                 [{ key: 'bathroom', kind: 'level', icon: 'toilet', n: 3, name: 'Bathroom', names: ['Toilet', 'Quick', 'Complete'] }],
-                [{ key: 'house', kind: 'level', icon: 'vacuum', n: 3, name: 'House' }],
+                [{ key: 'house', kind: 'level', icon: 'house', n: 3, name: 'House' }],
                 [{ key: 'cook', kind: 'level', icon: 'pan', n: 3, name: 'Cook' }],
                 [{ key: 'litter', kind: 'level', icon: 'litterRobot', n: 1, name: 'Litter' }],
                 [{ key: 'fountain', kind: 'level', icon: 'daisy', n: 1, name: 'Fountain' }]
@@ -245,6 +249,30 @@
         { id: 'fountain', name: 'Water fountain', icon: 'daisy', every: 14, done: (e) => (e.fountain || 0) >= 1 }
     ];
     const HISTORY_DAYS = 90; // how far back the last time is looked for
+
+    // ---- points (Andrew's numbers, 2027-01-02), each rounded UP to a whole
+    // number; drawn in the Sabbatical grid's colors (his pine, Abi's froggy)
+
+    const up = (x) => Math.ceil(Math.round(x * 1e6) / 1e6) || 0;
+
+    function pointsMe(e) {
+        return up(0.5 * (e.brush || 0) + (e.kitchen || 0) + 1.5 * (e.exe || 0) +
+            Math.min(0, 2.5 - (e.alc || 0)) + // drinks past 2.5 cost a point each
+            (e.bathroom || 0) + (e.house || 0) + 2 * (e.cook || 0) +
+            1.5 * (e.litter || 0) + 1.5 * (e.fountain || 0));
+    }
+
+    const OUT_POINTS = [0, 1, 1.5, 2];
+    const FIGHT_COST = { 0.5: 1, 1: 2, 2: 3, 3: 4 };
+    const THUMBS = { down: 0.5, side: 0.8, up: 1, up2: 1.2, up3: 1.5 };
+
+    // time together, less a fight, times how it went (the thumbs only count
+    // when there was cafe, an outing or TV to rate)
+    function pointsAbi(e) {
+        const base = (e.cafe || 0) + OUT_POINTS[e.out || 0] + 0.25 * (e.play || 0) - (FIGHT_COST[e.conf] || 0);
+        const rated = e.cafe || e.out || e.play;
+        return up(base * (rated && THUMBS[e.quality] ? THUMBS[e.quality] : 1));
+    }
 
     function iconName(item, i) {
         if (item.names) return item.names[i - 1];
@@ -423,6 +451,12 @@
         return iso(new Date());
     }
 
+    // the last day that takes entries: tomorrow (an extra workout after
+    // midnight, logged ahead)
+    function lastOpen() {
+        return addDays(todayISO(), 1);
+    }
+
     function longDate(s) {
         const d = parse(s);
         return `${WEEKDAYS[d.getDay()]}, ${MONTHS_LONG[d.getMonth()]} ${d.getDate()}`;
@@ -431,19 +465,24 @@
     // ---- the card ---------------------------------------------------------------
 
     let card = null;
+    let abiCard = null; // Abi's Calendar: her workouts, logged from Andrew's
     let shownToday = null;
+
+    const WEEKDAY_ROW = '<div class="cal-weekdays">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('') + '</div>';
 
     function mount() {
         card = document.createElement('section');
         card.className = 'chart-card calendar-card';
-        card.innerHTML = '<header><h2>Calendar</h2><span class="cal-sync" hidden></span></header>' +
-            '<div class="cal-weekdays">' + ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('') + '</div>' +
-            '<div class="cal-grid"></div>';
+        card.innerHTML = `<header><h2>Calendar</h2><span class="cal-sync" hidden></span></header>${WEEKDAY_ROW}<div class="cal-grid"></div>`;
+        abiCard = document.createElement('section');
+        abiCard.className = 'chart-card calendar-card abi-calendar-card';
+        abiCard.innerHTML = `<header><h2>Abi's Calendar</h2></header>${WEEKDAY_ROW}<div class="cal-grid"></div>`;
         const sabbatical = document.querySelector('.sabbatical-card');
         if (sabbatical) sabbatical.after(card);
         else document.querySelector('main').prepend(card);
+        card.after(abiCard);
         card.querySelector('.cal-grid').addEventListener('click', (e) => {
-            const day = e.target.closest('.cal-day[data-date]:not(.is-future)');
+            const day = e.target.closest('button.cal-day[data-date]');
             if (day) openDay(day.dataset.date);
         });
         renderGrid();
@@ -474,7 +513,7 @@
         if (pending.size || saving || (dialog && dialog.open)) return;
         try {
             const today = todayISO();
-            data = await fetchDays(loadFrom(today), today);
+            data = await fetchDays(loadFrom(today), lastOpen());
         } catch (e) {
             console.error(e);
         }
@@ -490,53 +529,78 @@
         return RECURRING.map((chore) => {
             let last = null;
             for (const [date, entry] of Object.entries(data)) {
-                if (date <= today && chore.done(entry) && (!last || date > last)) last = date;
+                if (chore.done(entry) && (!last || date > last)) last = date;
             }
             return { chore, due: last ? addDays(last, chore.every) : today };
         });
     }
 
-    // the alerts a day's card shows: a chore on its due day, or — due or
-    // late — on today
-    function alertsHTML(date, today, due) {
+    // A day's chore icons (top right): grey where one was done; in colour on
+    // its due day, or — due or late — on today.
+    function choresHTML(date, today, due) {
         let html = '';
         for (const { chore, due: on } of due) {
-            let state;
+            const entry = data[date];
+            let state = null;
             let when;
-            if (on > today) {
-                if (date !== on) continue;
+            if (entry && chore.done(entry)) {
+                state = 'past';
+                when = 'done';
+            } else if (on > today && date === on) {
                 state = 'upcoming';
                 when = `due ${MONTHS[parse(on).getMonth()]} ${parse(on).getDate()}`;
-            } else {
-                if (date !== today) continue;
+            } else if (on <= today && date === today) {
                 const late = daysBetween(on, today);
                 state = late === 0 ? 'due' : late === 1 ? 'late' : 'urgent';
                 when = late === 0 ? 'due today' : `${late} day${late === 1 ? '' : 's'} overdue`;
             }
-            html += `<span class="cal-alert is-on is-${state}" data-chore="${chore.id}" title="${chore.name} — ${when}">${svg(chore.icon)}</span>`;
+            if (state) html += `<span class="cal-alert is-on is-${state}" data-chore="${chore.id}" title="${chore.name} — ${when}">${svg(chore.icon)}</span>`;
         }
+        return html;
+    }
+
+    // Center: the day's points, his then hers. Bottom left: social (a count
+    // past 1, a drop when it was taxing). Bottom right: drinks.
+    function dayHTML(date, today, due) {
+        const e = data[date];
+        let html = `<span class="cal-alerts">${choresHTML(date, today, due)}</span>`;
+        if (!e) return html;
+        // a score of 0 or less isn't shown
+        const me = pointsMe(e);
+        const abi = pointsAbi(e);
+        if (me > 0 || abi > 0) {
+            html += `<span class="cal-pts" title="Points: ${me} · Abi: ${abi}">` +
+                (me > 0 ? `<b class="me">${me}</b>` : '') + (abi > 0 ? `<b class="abi">${abi}</b>` : '') + '</span>';
+        }
+        if (e.soc) {
+            html += `<span class="cal-soc is-on" title="Social${e.soc_taxing ? ', taxing' : ''}">${svg('group')}${e.soc > 1 ? `<b>${e.soc}</b>` : ''}${e.soc_taxing ? svg('drop') : ''}</span>`;
+        }
+        if (e.alc) html += `<span class="cal-drinks is-on" title="${e.alc} drinks">${svg('bottle')}<b>${e.alc}</b></span>`;
         return html;
     }
 
     function renderGrid() {
         const today = todayISO();
+        const open = lastOpen();
         shownToday = today;
         const start = gridStart(today);
         const total = 7 * (WEEKS_BEFORE + 1 + WEEKS_AFTER);
         const due = schedule(today);
-        let html = '';
+        let mine = '';
+        let hers = '';
         for (let i = 0; i < total; i++) {
             const date = addDays(start, i);
-            const d = parse(date);
-            const future = date > today;
-            const label = i === 0 || d.getDate() === 1 ? `${MONTHS[d.getMonth()]} ${d.getDate()}` : String(d.getDate());
-            const cls = 'cal-day' + (date === today ? ' is-today' : '') + (future ? ' is-future' : '');
-            const tag = future ? 'div' : 'button type="button"';
-            html += `<${tag} class="${cls}" data-date="${date}" title="${longDate(date)}">` +
-                `<span class="cal-date">${label}</span><span class="cal-alerts">${alertsHTML(date, today, due)}</span>` +
-                `</${future ? 'div' : 'button'}>`;
+            const cls = 'cal-day' + (date === today ? ' is-today' : '') + (date > today ? ' is-future' : '');
+            const head = `data-date="${date}" title="${longDate(date)}"><span class="cal-date">${parse(date).getDate()}</span>`;
+            mine += date <= open
+                ? `<button type="button" class="${cls}" ${head}${dayHTML(date, today, due)}</button>`
+                : `<div class="${cls}" ${head}${dayHTML(date, today, due)}</div>`;
+            const workouts = (data[date] && data[date].abi_exe) || 0;
+            hers += `<div class="${cls}" ${head}<span class="cal-abi-exe is-on" title="${workouts ? (workouts === 1 ? 'Mini workout' : 'Full workout') : ''}">` +
+                svg('dumbbellPink').repeat(workouts) + '</span></div>';
         }
-        card.querySelector('.cal-grid').innerHTML = html;
+        card.querySelector('.cal-grid').innerHTML = mine;
+        abiCard.querySelector('.cal-grid').innerHTML = hers;
     }
 
     // a change can move a chore's alert to another day: redraw them all
@@ -599,6 +663,8 @@
             const ic = e.target.closest('.cal-ic');
             if (ic) press(ITEMS.find((x) => x.key === ic.dataset.key), +ic.dataset.i, e, ic);
         });
+        dialog.addEventListener('mouseover', (e) => preview(e.target.closest('.cal-ic')));
+        dialog.addEventListener('mouseleave', () => preview(null));
         dialog.addEventListener('input', (e) => {
             const input = e.target.closest('.cal-num');
             if (!input || !editable) return;
@@ -616,6 +682,19 @@
         });
         document.body.append(dialog);
         showSync();
+    }
+
+    // Under the pointer, an icon previews its colors — in an accumulating row
+    // (levels, bottles) every icon up to it, as a click would light them.
+    function preview(ic) {
+        dialog.querySelectorAll('.cal-ic.is-preview').forEach((x) => x.classList.remove('is-preview'));
+        if (!ic || !editable) return;
+        const item = ITEMS.find((x) => x.key === ic.dataset.key);
+        const upTo = item.kind === 'level' || item.kind === 'bottles';
+        const i = +ic.dataset.i;
+        ic.closest('.cal-set').querySelectorAll('.cal-ic').forEach((x) => {
+            if (upTo ? +x.dataset.i <= i : x === ic) x.classList.add('is-preview');
+        });
     }
 
     // Clicking the icon that is already the value turns the row off, so any
@@ -678,7 +757,7 @@
                 ic.setAttribute('aria-pressed', on);
             });
         }
-        dialog.querySelector('.cal-next').disabled = addDays(openDate, 1) > todayISO();
+        dialog.querySelector('.cal-next').disabled = addDays(openDate, 1) > lastOpen();
     }
 
     function openDay(date) {
@@ -698,7 +777,7 @@
 
     function step(n) {
         const next = addDays(openDate, n);
-        if (next > todayISO()) return;
+        if (next > lastOpen()) return;
         openDay(next);
     }
 
@@ -724,7 +803,7 @@
         if (local) for (const d of Object.keys(local)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d < from) from = d;
         mount();
         try {
-            data = await fetchDays(from, today);
+            data = await fetchDays(from, lastOpen());
         } catch (e) {
             console.error(e);
             loadProblem = "Couldn't load the calendar";
@@ -746,5 +825,5 @@
     document.addEventListener('status:signed-in', (e) => begin(e.detail));
 
     // Test hook
-    window.__calendar = { GROUPS, ICONS, RECURRING, get data() { return data; }, get pending() { return pending.size + (saving ? 1 : 0); }, openDay, todayISO };
+    window.__calendar = { GROUPS, ICONS, RECURRING, pointsMe, pointsAbi, get data() { return data; }, get pending() { return pending.size + (saving ? 1 : 0); }, openDay, todayISO };
 })();

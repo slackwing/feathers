@@ -17,11 +17,16 @@
 }
 
 .cal-day {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+        "date . chores"
+        "pts pts pts"
+        "soc . drinks";
+    gap: 2px 4px;
     min-width: 0;
-    min-height: 76px;
+    min-height: 86px;
     padding: 5px 7px 7px;
     border: 1px solid var(--line);
     border-radius: 6px;
@@ -41,25 +46,72 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
 .cal-day.is-future .cal-date { color: #b3b3b3; }
 
 .cal-date {
+    grid-area: date;
     font-size: 0.8rem;
     line-height: 1.2;
     color: var(--ink-2);
     font-variant-numeric: tabular-nums;
 }
 
-/* Chore alerts (the only thing on a day's card): upcoming on the due day,
-   due today still, a day late dancing, later shaking + flashing red */
+/* Chores (top right): grey where one was done; in colour upcoming on the
+   due day, due today still, a day late dancing, later shaking + flashing */
 .cal-alerts {
+    grid-area: chores;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 6px;
-    padding-top: 2px;
+    justify-content: flex-end;
+    gap: 3px;
 }
 
-.cal-alert { display: inline-flex; --halo: var(--surface); }
-.cal-alert .cal-svg { width: 24px; height: 24px; }
-.cal-day.is-future .cal-alert { --halo: var(--page); }
+.cal-day { --halo: var(--surface); }
+.cal-day.is-future { --halo: var(--page); }
+.cal-alert { display: inline-flex; }
+.cal-alert .cal-svg { width: 20px; height: 20px; }
+.cal-alert.is-past { filter: grayscale(1); opacity: 0.45; }
+
+/* Center: the day's points — Andrew's pine, Abi's froggy (the grid's colours) */
+.cal-pts {
+    grid-area: pts;
+    align-self: center;
+    justify-self: center;
+    display: flex;
+    gap: 7px;
+    font-size: 0.8rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.cal-pts .me { color: #3e7b3a; }
+.cal-pts .abi { color: #7cbf3a; }
+
+/* Bottom corners: social (left), drinks (right) */
+.cal-soc, .cal-drinks {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    align-self: end;
+    font-size: 0.72rem;
+    line-height: 1;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.cal-soc { grid-area: soc; }
+.cal-drinks { grid-area: drinks; justify-self: end; }
+.cal-soc b, .cal-drinks b { font-weight: 600; }
+.cal-soc .cal-svg, .cal-drinks .cal-svg { width: 16px; height: 16px; }
+.cal-soc .cal-svg + b + .cal-svg, .cal-soc .cal-svg + .cal-svg { width: 11px; height: 11px; margin-left: 1px; }
+
+/* Abi's Calendar: her workouts, centered, always pink */
+.abi-calendar-card .cal-day { min-height: 64px; }
+.cal-abi-exe {
+    grid-area: pts;
+    align-self: center;
+    justify-self: center;
+    display: flex;
+    gap: 2px;
+}
+
+.cal-abi-exe .cal-svg { width: 22px; height: 22px; }
 
 .cal-alert.is-late {
     transform-origin: 50% 90%;
@@ -94,10 +146,26 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
 }
 
 @container (max-width: 640px) {
-    .cal-day { min-height: 58px; padding: 3px 4px 4px; }
+    /* too narrow for social and drinks side by side: a line each */
+    .cal-day {
+        grid-template-rows: auto 1fr auto auto;
+        grid-template-areas:
+            "date . chores"
+            "pts pts pts"
+            "soc soc soc"
+            "drinks drinks drinks";
+        min-height: 60px;
+        padding: 3px 3px 4px;
+        gap: 1px;
+        overflow: hidden;
+    }
     .cal-date { font-size: 0.7rem; }
-    .cal-alerts { gap: 2px; }
-    .cal-alert .cal-svg { width: 14px; height: 14px; }
+    .cal-alerts { gap: 1px; }
+    .cal-alert .cal-svg { width: 10px; height: 10px; }
+    .cal-pts { font-size: 0.62rem; gap: 3px; }
+    .cal-soc .cal-svg, .cal-drinks .cal-svg { width: 10px; height: 10px; }
+    .cal-soc, .cal-drinks { font-size: 0.55rem; }
+    .cal-abi-exe .cal-svg { width: 12px; height: 12px; }
 }
 
 /* Something isn't saved (calendar.js showSync; the title says what) */
@@ -134,25 +202,25 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
    over its base): it fills with the background it sits on */
 .cal-svg .f1, .cal-svg .f2, .cal-svg .f3, .cal-svg .f4 { fill: var(--halo, #fff); }
 
-/* Lit — and, in an editable dialog, an unlit icon under the pointer
-   previews its colors */
+/* Lit — and, in an editable dialog, the icons a click would light
+   (calendar.js preview) show their colors, faded */
 .is-on .cal-svg,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg { stroke: #3f3f3f; }
+.cal-ic.is-preview .cal-svg { stroke: #3f3f3f; }
 .is-on .cal-svg .k,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .k { fill: #3f3f3f; }
+.cal-ic.is-preview .cal-svg .k { fill: #3f3f3f; }
 .is-on .cal-svg .f1,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f1 { fill: var(--f1); }
+.cal-ic.is-preview .cal-svg .f1 { fill: var(--f1); }
 .is-on .cal-svg .f2,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f2 { fill: var(--f2); }
+.cal-ic.is-preview .cal-svg .f2 { fill: var(--f2); }
 .is-on .cal-svg .f3,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f3 { fill: var(--f3); }
+.cal-ic.is-preview .cal-svg .f3 { fill: var(--f3); }
 .is-on .cal-svg .f4,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f4 { fill: var(--f4); }
+.cal-ic.is-preview .cal-svg .f4 { fill: var(--f4); }
 .is-on .cal-svg .s1,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .s1 { stroke: var(--s1); }
+.cal-ic.is-preview .cal-svg .s1 { stroke: var(--s1); }
 .is-on .cal-svg .s2,
-.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .s2 { stroke: var(--s2); }
-.cal-dialog:not(.is-readonly) .cal-ic:hover:not(.is-on) .cal-svg { opacity: 0.65; }
+.cal-ic.is-preview .cal-svg .s2 { stroke: var(--s2); }
+.cal-ic.is-preview:not(.is-on) .cal-svg { opacity: 0.65; }
 .is-half .cal-svg .liq-full { display: none; }
 .is-half .cal-svg .liq-half { display: inline; }
 

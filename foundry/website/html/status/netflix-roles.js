@@ -496,8 +496,10 @@
         });
         card.querySelector('.nr-prev').addEventListener('click', () => turn(-1));
         card.querySelector('.nr-next').addEventListener('click', () => turn(1));
-        // Under the Calendar when it's there, else under Sabbatical '27.
-        const above = document.querySelector('.calendar-card') || document.querySelector('.sabbatical-card');
+        // Under the calendars (Andrew's, then Abi's) when they're there, else
+        // under Sabbatical '27.
+        const calendars = document.querySelectorAll('.calendar-card');
+        const above = calendars[calendars.length - 1] || document.querySelector('.sabbatical-card');
         if (above) above.after(card);
         else document.querySelector('main').prepend(card);
 
