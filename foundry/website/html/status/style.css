@@ -329,8 +329,44 @@ main {
 
 .nr-star.is-static { cursor: default; color: #f0c419; }
 
-/* Sign-in dialog (logged out; the footer's "sign in") */
-.nr-signin-dialog {
+/* Sign in / out (signin.js): top right, and the dialog */
+.st-auth {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 1.6rem;
+    margin: -0.75rem 0 0.75rem;
+    font-size: 0.85rem;
+}
+
+.st-signin, .st-signout {
+    padding: 0.2rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.st-signin:hover, .st-signout:hover { border-color: #999; color: var(--ink); }
+
+.st-who {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: #888;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+.st-signin-dialog {
     margin: auto;
     padding: 1.25rem;
     width: min(320px, calc(100vw - 2rem));
@@ -342,17 +378,17 @@ main {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
 }
 
-.nr-signin-dialog::backdrop { background: rgba(17, 24, 39, 0.45); }
-.nr-signin-dialog form { display: flex; flex-direction: column; gap: 0.6rem; }
+.st-signin-dialog::backdrop { background: rgba(17, 24, 39, 0.45); }
+.st-signin-dialog form { display: flex; flex-direction: column; gap: 0.6rem; }
 
-.nr-signin-dialog input {
+.st-signin-dialog input {
     font: inherit;
     padding: 0.5rem 0.65rem;
     border: 1px solid var(--line);
     border-radius: 6px;
 }
 
-.nr-signin-dialog button {
+.st-signin-dialog button {
     font: inherit;
     font-weight: 600;
     padding: 0.5rem;
@@ -363,8 +399,8 @@ main {
     cursor: pointer;
 }
 
-.nr-signin-dialog button:disabled { opacity: 0.6; cursor: default; }
-.nr-signin-error { color: #dc2626; font-size: 0.85rem; }
+.st-signin-dialog button:disabled { opacity: 0.6; cursor: default; }
+.st-signin-error { color: #dc2626; font-size: 0.85rem; }
 
 /* Role dialog */
 .nr-dialog {

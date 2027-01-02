@@ -56,7 +56,7 @@ const browser = await chromium.launch({ executablePath: '/usr/sbin/google-chrome
   await page.goto(URL, { waitUntil: 'networkidle' });
   await page.waitForTimeout(500);
   ok(!(await page.$('.nr-card')), 'logged out: no roles card');
-  ok(await page.$eval('footer', (f) => f.textContent.includes('sign in') && !!f.querySelector('a[href="/admin/"]')), 'logged out: footer offers sign in');
+  ok(await page.$eval('.st-auth', (a) => a.textContent.includes('Sign in') && !!a.querySelector('a[href="/admin/"]')), 'logged out: the top right offers sign in (signin.js)');
   ok(!(await page.evaluate(() => document.documentElement.outerHTML.includes('Software Engineer 5 - iOS'))), 'logged out: no role data in the page');
   await page.close();
 }
@@ -93,7 +93,7 @@ async function routeJobs(page, log) {
   ok(await page.$('.nr-card.is-readonly') && (await page.$$('.nr-role')).length === 12, 'viewer: the card, read-only, a full page of roles');
   ok(!(await page.$('button.nr-star')) && !(await page.$('.nr-hide')), 'viewer: no star or eye buttons on the tiles');
   ok(await page.$eval('.nr-role:has(.nr-title[title^="Software Engineer 5 – Model Development"]) .nr-star', (st) => st.tagName === 'SPAN' && st.textContent === '★'), "viewer: Andrew's star shows, as a mark");
-  ok(!(await page.$('.nr-signin')), 'viewer: signed in — no sign-in link');
+  ok(!(await page.$('.st-signin')), 'viewer: signed in — no sign-in link');
   await page.click('.nr-role:has(.nr-title[title="Software Engineer 5 - iOS"])');
   await page.waitForSelector('.nr-dialog[open] .nr-desc');
   ok(!(await page.$('.nr-dialog button.nr-star')) && !(await page.$('.nr-dialog .nr-hide')) && await page.$('.nr-dialog .nr-close'), 'viewer dialog: no star or eye, just close');
@@ -106,7 +106,7 @@ async function routeJobs(page, log) {
   await page.close();
 }
 
-// Logged out → the footer's sign-in dialog → in as a viewer, in place.
+// Logged out → the top right's sign-in dialog (signin.js) → in as a viewer, in place.
 {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   let me = null;
@@ -122,18 +122,18 @@ async function routeJobs(page, log) {
   });
   await routeJobs(page, []);
   await page.goto(URL, { waitUntil: 'networkidle' });
-  await page.click('.nr-signin');
-  ok(await page.$eval('.nr-signin-dialog', (d) => d.open), 'sign in: the footer link opens a dialog (stays on the page)');
-  await page.fill('.nr-signin-dialog [name=username]', 'tampopo');
-  await page.fill('.nr-signin-dialog [name=password]', 'wrong');
-  await page.click('.nr-signin-dialog button[type=submit]');
-  await page.waitForSelector('.nr-signin-error:not([hidden])');
-  ok((await page.$eval('.nr-signin-error', (e) => e.textContent)) === 'Wrong name or password' && await page.$eval('.nr-signin-dialog', (d) => d.open) && !(await page.$('.nr-card')), 'wrong password: says so, dialog stays, no card');
+  await page.click('.st-signin');
+  ok(await page.$eval('.st-signin-dialog', (d) => d.open), 'sign in: the top link opens a dialog (stays on the page)');
+  await page.fill('.st-signin-dialog [name=username]', 'tampopo');
+  await page.fill('.st-signin-dialog [name=password]', 'wrong');
+  await page.click('.st-signin-dialog button[type=submit]');
+  await page.waitForSelector('.st-signin-error:not([hidden])');
+  ok((await page.$eval('.st-signin-error', (e) => e.textContent)) === 'Wrong name or password' && await page.$eval('.st-signin-dialog', (d) => d.open) && !(await page.$('.nr-card')), 'wrong password: says so, dialog stays, no card');
   await page.screenshot({ path: `${out}/signin.png` });
-  await page.fill('.nr-signin-dialog [name=password]', 'right');
-  await page.click('.nr-signin-dialog button[type=submit]');
+  await page.fill('.st-signin-dialog [name=password]', 'right');
+  await page.click('.st-signin-dialog button[type=submit]');
   await page.waitForSelector('.nr-role');
-  ok(!(await page.$eval('.nr-signin-dialog', (d) => d.open)) && await page.$('.nr-card.is-readonly') && !(await page.$('.nr-signin')), 'right password: dialog closes, the card appears read-only, the link goes');
+  ok(!(await page.$eval('.st-signin-dialog', (d) => d.open)) && await page.$('.nr-card.is-readonly') && !(await page.$('.st-signin')), 'right password: dialog closes, the card appears read-only, the link goes');
   ok(logins.length === 2 && logins[1].username === 'tampopo', 'login posted the name and password');
   await page.close();
 }
@@ -256,7 +256,8 @@ const dlg = await page.$eval('.nr-dialog', (dl) => ({
 console.log(JSON.stringify(dlg.rows));
 const row = (l) => dlg.rows.find((r) => r.label === l);
 ok(dlg.title === 'Software Engineer 5 - iOS' && dlg.fav && dlg.facts.join('|') === '$388–558K|today', `dialog head: full title, favorite, pay + age — ${dlg.facts.join('|')}`);
-ok(dlg.postings.length === 2 && /^N[A-Z][a-z]{2} \d+$/.test(dlg.postings[0].text) && dlg.postings[1].text.startsWith('in') && dlg.postings[1].href.includes('linkedin.com'), 'each source: mark + posted date, linking to its posting');
+// a date outside this year carries ", YYYY" (dateLabel) — the fixtures are relative to today
+ok(dlg.postings.length === 2 && /^N[A-Z][a-z]{2} \d+(, \d{4})?$/.test(dlg.postings[0].text) && dlg.postings[1].text.startsWith('in') && dlg.postings[1].href.includes('linkedin.com'), 'each source: mark + posted date, linking to its posting');
 ok(row('Title') && row('Title').lines.join('|') === 'NSoftware Engineer 5 - iOS|inSoftware Engineer 4/5 – iOS', 'titles worded differently: each source\'s');
 ok(row('Location') && row('Location').lines.join('|') === 'NRemote, United States|inUnited States', 'Locations/Location differ: one row, each source marked');
 ok(row('Work Type') && row('Work Type').lines.join('|') === 'Remote', 'sources agree: one value, no marks');

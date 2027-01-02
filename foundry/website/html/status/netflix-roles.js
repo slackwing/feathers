@@ -7,12 +7,11 @@
 // admin sees and edits it; anyone with a role on the shared-auth site
 // "status" (tampopo, a viewer) sees it read-only — no star, no eye, and
 // opening a role changes nothing (the server refuses their writes anyway).
-// Logged out, the footer offers a sign-in dialog.
+// Signing in is signin.js (top right); this card appears on its event.
 (function () {
     'use strict';
 
     const ME = '/admin/api/me';
-    const LOGIN = '/admin/api/login';
     const SITE = 'status';
     const API = '/status/api/jobs';
     const GONE_DAYS = 7;      // a role that disappeared stays (in red) this long
@@ -516,71 +515,8 @@
         document.body.append(dialog);
     }
 
-    // Logged out: "sign in" in the footer opens a small sign-in dialog (the
-    // shared login — one session for every site); /admin/ without script.
-    function offerSignIn() {
-        const footer = document.querySelector('footer p');
-        if (!footer || footer.querySelector('.nr-signin')) return;
-        const wrap = el('span', 'nr-signin-wrap');
-        const link = el('a', 'nr-signin', 'sign in');
-        link.href = '/admin/';
-        link.addEventListener('click', (e) => {
-            e.preventDefault();
-            signInDialog().showModal();
-        });
-        wrap.append(' | ', link);
-        footer.append(wrap);
-    }
-
-    function signInDialog() {
-        let d = document.querySelector('.nr-signin-dialog');
-        if (d) return d;
-        d = el('dialog', 'nr-signin-dialog');
-        d.innerHTML = '<form><input name="username" autocomplete="username" placeholder="name or email" required>' +
-            '<input name="password" type="password" autocomplete="current-password" placeholder="password" required>' +
-            '<p class="nr-signin-error" hidden></p><button type="submit">Sign in</button></form>';
-        const form = d.querySelector('form');
-        const error = form.querySelector('.nr-signin-error');
-        const fail = (text) => {
-            error.textContent = text;
-            error.hidden = false;
-        };
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            error.hidden = true;
-            const go = form.querySelector('button');
-            go.disabled = true;
-            try {
-                const r = await fetch(LOGIN, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username: form.username.value.trim(), password: form.password.value })
-                });
-                const body = await r.text();
-                if (!r.ok) return fail(r.status === 401 ? 'Wrong name or password' : (body.trim() || `Error ${r.status}`));
-                const me = JSON.parse(body);
-                document.dispatchEvent(new CustomEvent('status:signed-in', { detail: me })); // e.g. the Calendar
-                const level = accessOf(me);
-                if (level === 'none') return fail('No access');
-                d.close();
-                document.querySelector('.nr-signin-wrap')?.remove();
-                begin(level);
-            } catch (err) {
-                fail('Try again');
-            } finally {
-                go.disabled = false;
-            }
-        });
-        d.addEventListener('click', (e) => {
-            if (e.target === d) d.close(); // the backdrop
-        });
-        document.body.append(d);
-        return d;
-    }
-
     async function begin(level) {
-        if (level === 'out') return offerSignIn();
-        if (level !== 'edit' && level !== 'view') return;
+        if (card || (level !== 'edit' && level !== 'view')) return;
         editable = level === 'edit';
         mount();
         try {
@@ -594,6 +530,9 @@
     (async function start() {
         begin(await access());
     })();
+
+    // signed in at the top of the page (signin.js): show the card in place
+    document.addEventListener('status:signed-in', (e) => begin(accessOf(e.detail)));
 
     // Test hook
     window.__netflixRoles = { shortTitle, salary, daysSince, sanitize, get roles() { return roles; } };

@@ -559,8 +559,8 @@
         return html;
     }
 
-    // Center: the day's points, his then hers. Bottom left: social (a count
-    // past 1, a drop when it was taxing). Bottom right: drinks.
+    // Center: the day's points, his then hers. Bottom left: social (a sweat
+    // drop on it when it was taxing). Bottom right: drinks, as bottles.
     function dayHTML(date, today, due) {
         const e = data[date];
         let html = `<span class="cal-alerts">${choresHTML(date, today, due)}</span>`;
@@ -573,9 +573,13 @@
                 (me > 0 ? `<b class="me">${me}</b>` : '') + (abi > 0 ? `<b class="abi">${abi}</b>` : '') + '</span>';
         }
         if (e.soc) {
-            html += `<span class="cal-soc is-on" title="Social${e.soc_taxing ? ', taxing' : ''}">${svg('group')}${e.soc > 1 ? `<b>${e.soc}</b>` : ''}${e.soc_taxing ? svg('drop') : ''}</span>`;
+            html += `<span class="cal-soc is-on" title="Social${e.soc_taxing ? ', taxing' : ''}">${svg('group')}` +
+                (e.soc_taxing ? `<span class="cal-drop">${svg('drop')}</span>` : '') + '</span>';
         }
-        if (e.alc) html += `<span class="cal-drinks is-on" title="${e.alc} drinks">${svg('bottle')}<b>${e.alc}</b></span>`;
+        if (e.alc) {
+            const bottle = (half) => `<span class="cal-bottle is-on${half ? ' is-half' : ''}">${svg('bottle')}</span>`;
+            html += `<span class="cal-drinks" title="${e.alc} drinks">${bottle(false).repeat(Math.floor(e.alc))}${e.alc % 1 ? bottle(true) : ''}</span>`;
+        }
         return html;
     }
 
