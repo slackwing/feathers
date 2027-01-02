@@ -99,14 +99,29 @@ button.cal-day:focus-visible { outline: 2px solid #333; outline-offset: 1px; }
    drawn in the background color, to cut what's behind it out cleanly */
 .cal-svg .halo { fill: var(--halo, #fff); stroke: var(--halo, #fff); stroke-width: 3.2; }
 
-.is-on .cal-svg { stroke: #3f3f3f; }
-.is-on .cal-svg .k { fill: #3f3f3f; }
-.is-on .cal-svg .f1 { fill: var(--f1); }
-.is-on .cal-svg .f2 { fill: var(--f2); }
-.is-on .cal-svg .f3 { fill: var(--f3); }
-.is-on .cal-svg .f4 { fill: var(--f4); }
-.is-on .cal-svg .s1 { stroke: var(--s1); }
-.is-on .cal-svg .s2 { stroke: var(--s2); }
+/* Unlit, a shape still hides what's behind it (the Litter-Robot's globe
+   over its base): it fills with the background it sits on */
+.cal-svg .f1, .cal-svg .f2, .cal-svg .f3, .cal-svg .f4 { fill: var(--halo, #fff); }
+
+/* Lit — and, in an editable dialog, an unlit icon under the pointer
+   previews its colors */
+.is-on .cal-svg,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg { stroke: #3f3f3f; }
+.is-on .cal-svg .k,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .k { fill: #3f3f3f; }
+.is-on .cal-svg .f1,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f1 { fill: var(--f1); }
+.is-on .cal-svg .f2,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f2 { fill: var(--f2); }
+.is-on .cal-svg .f3,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f3 { fill: var(--f3); }
+.is-on .cal-svg .f4,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .f4 { fill: var(--f4); }
+.is-on .cal-svg .s1,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .s1 { stroke: var(--s1); }
+.is-on .cal-svg .s2,
+.cal-dialog:not(.is-readonly) .cal-ic:hover .cal-svg .s2 { stroke: var(--s2); }
+.cal-dialog:not(.is-readonly) .cal-ic:hover:not(.is-on) .cal-svg { opacity: 0.65; }
 .is-half .cal-svg .liq-full { display: none; }
 .is-half .cal-svg .liq-half { display: inline; }
 
@@ -202,7 +217,6 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
     color: var(--ink-3);
 }
 
-.cal-group-abi .cal-group-name { color: #d0668e; }
 
 .cal-lines { display: flex; flex-direction: column; gap: 8px; }
 
@@ -222,7 +236,6 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
     background: var(--chip);
 }
 
-.cal-group-abi .cal-chip { --chip: #fdf0f5; }
 
 .cal-chip-sep {
     width: 1px;
@@ -249,7 +262,6 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
 
 .cal-ic .cal-svg { width: 28px; height: 28px; }
 .cal-ic:hover { background: #fff; --halo: #fff; }
-.cal-ic:hover:not(.is-on) .cal-svg { stroke: #8a8a8a; }
 .cal-ic:focus-visible { outline: 2px solid #333; outline-offset: -2px; }
 .cal-bottles .cal-ic { width: 23px; }
 .cal-bottles .cal-ic .cal-svg { width: 17px; }
@@ -280,5 +292,4 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
 /* Read-only (READERS who aren't the WRITER): same dialog, nothing reacts */
 .cal-dialog.is-readonly .cal-ic { cursor: default; }
 .cal-dialog.is-readonly .cal-ic:hover { background: none; --halo: var(--chip); }
-.cal-dialog.is-readonly .cal-ic:hover:not(.is-on) .cal-svg { stroke: #c4c4c4; }
 .cal-dialog.is-readonly .cal-num:focus { outline: none; }
