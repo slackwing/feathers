@@ -35,7 +35,7 @@
 
     const ICONS = {
         toothbrush: {
-            fill: { f1: '#20b2a0', f2: '#e6fbf7' },
+            fill: { f1: '#8e5bd9', f2: '#f3edff' },
             body: '<g transform="rotate(-42 12 12)">' +
                 '<rect class="f1" x="1.2" y="13" width="13.6" height="3.4" rx="1.7"/>' +
                 '<rect class="f1" x="13.8" y="12.2" width="8.4" height="4.6" rx="1.4"/>' +
@@ -74,9 +74,10 @@
         litterRobot: {
             // Litter-Robot: a globe with a round entry, sitting in a box base
             fill: { f1: '#eef1f4', f2: '#39424c', f3: '#8d99a6', f4: '#4fd1c5' },
-            body: '<circle class="f1" cx="12" cy="10.2" r="8.2"/><circle class="f2" cx="12" cy="9" r="4"/>' +
-                '<path class="f3" d="M3 14.4H21V20.6A1.6 1.6 0 0 1 19.4 22.2H4.6A1.6 1.6 0 0 1 3 20.6Z"/>' +
-                '<circle class="f4 ns" cx="12" cy="18.4" r="1"/>'
+            // the globe sits in front: the base's top edge shows only at its corners
+            body: '<path class="f3" d="M3 14.4H21V20.6A1.6 1.6 0 0 1 19.4 22.2H4.6A1.6 1.6 0 0 1 3 20.6Z"/>' +
+                '<circle class="f1" cx="12" cy="10.2" r="8.2"/><circle class="f2" cx="12" cy="9" r="4"/>' +
+                '<circle class="f4 ns" cx="12" cy="20.3" r=".9"/>'
         },
         daisy: {
             // the fountain's daisy spout, a drop falling off to the side
@@ -203,15 +204,6 @@
             ]
         },
         {
-            id: 'occasional', name: 'Occasional', chips: [
-                [{ key: 'bathroom', kind: 'level', icon: 'toilet', n: 3, name: 'Bathroom', names: ['Toilet', 'Quick', 'Complete'] }],
-                [{ key: 'house', kind: 'level', icon: 'vacuum', n: 3, name: 'House' }],
-                [{ key: 'cook', kind: 'level', icon: 'pan', n: 3, name: 'Cook' }],
-                [{ key: 'litter', kind: 'level', icon: 'litterRobot', n: 1, name: 'Litter' }],
-                [{ key: 'fountain', kind: 'level', icon: 'daisy', n: 1, name: 'Fountain' }]
-            ]
-        },
-        {
             id: 'abi', name: 'With Abi', chips: [
                 [{ key: 'cafe', kind: 'level', icon: 'cup', n: 1, name: 'Cafe' }],
                 [{ key: 'out', kind: 'level', icon: 'skipping', n: 3, name: 'Out', names: ['Out <3h', 'Out <6h', 'Out 6h+'] }],
@@ -221,6 +213,15 @@
                    icons: ['thumbDown', 'thumbSide', 'thumbUp', 'thumbUp2', 'thumbUp3'], values: ['down', 'side', 'up', 'up2', 'up3'],
                    names: ['Thumbs down', 'Thumbs sideways', 'Thumbs up', 'Two thumbs up', 'Three thumbs up'] }],
                 [{ key: 'conf', kind: 'pick', icons: ['anger', 'storm', 'bomb', 'mushroom'], values: [0.5, 1, 2, 3], names: ['Tiff', 'Fight', 'Big fight', 'Catastrophic'] }]
+            ]
+        },
+        {
+            id: 'occasional', name: 'Occasional', chips: [
+                [{ key: 'bathroom', kind: 'level', icon: 'toilet', n: 3, name: 'Bathroom', names: ['Toilet', 'Quick', 'Complete'] }],
+                [{ key: 'house', kind: 'level', icon: 'vacuum', n: 3, name: 'House' }],
+                [{ key: 'cook', kind: 'level', icon: 'pan', n: 3, name: 'Cook' }],
+                [{ key: 'litter', kind: 'level', icon: 'litterRobot', n: 1, name: 'Litter' }],
+                [{ key: 'fountain', kind: 'level', icon: 'daisy', n: 1, name: 'Fountain' }]
             ]
         }
     ];

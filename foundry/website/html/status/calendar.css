@@ -202,15 +202,7 @@ body:has(.cal-dialog[open]) { overflow: hidden; }
     color: var(--ink-3);
 }
 
-.cal-group-name::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-}
-
 .cal-group-abi .cal-group-name { color: #d0668e; }
-.cal-group-abi .cal-group-name::after { background: #f6d5e2; }
 
 .cal-lines { display: flex; flex-direction: column; gap: 8px; }
 
